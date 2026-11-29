@@ -1,6 +1,6 @@
 "use client";
 
-import { IconListNumbers, IconLoader2 } from "@tabler/icons-react";
+import { IconLoader2, IconPlayerPlayFilled, IconPlus } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import Section from "@/components/Section";
@@ -39,10 +39,42 @@ function PresetTile({ preset }: { preset: PresetListItem }) {
 	);
 }
 
+function PresetsEmptyState() {
+	return (
+		<div className="flex flex-col items-center gap-3 rounded-lg border border-dashed bg-card px-4 py-6 text-center shadow-sm">
+			<div className="flex flex-col gap-1">
+				<p className="text-sm font-semibold text-card-foreground">No presets yet</p>
+				<p className="text-xs text-muted-foreground">
+					Save your go-to routines to start workouts faster.
+				</p>
+			</div>
+			<div className="flex flex-wrap items-center justify-center gap-2">
+				<Button
+					asChild
+					size="sm">
+					<Link href="/presets/new">
+						<IconPlus data-icon="inline-start" />
+						Create a Preset
+					</Link>
+				</Button>
+				<Button
+					asChild
+					variant="outline"
+					size="sm">
+					<Link href="/workouts/new">
+						<IconPlayerPlayFilled data-icon="inline-start" />
+						Start Workout
+					</Link>
+				</Button>
+			</div>
+		</div>
+	);
+}
+
 function PresetsGridBody({ state }: { state: PresetsGridState }) {
 	switch (state.kind) {
 		case "idle":
-			return null;
+			return <PresetsEmptyState />;
 		case "loading":
 			return (
 				<div className="flex min-h-20 items-center justify-center gap-2 rounded-lg border bg-card p-3 text-sm text-muted-foreground shadow-sm">
@@ -60,7 +92,7 @@ function PresetsGridBody({ state }: { state: PresetsGridState }) {
 				</div>
 			);
 		case "ready":
-			if (state.presets.length === 0) return null;
+			if (state.presets.length === 0) return <PresetsEmptyState />;
 
 			return (
 				<div className="grid grid-cols-2 gap-2">
@@ -108,20 +140,22 @@ export default function DashboardPresetsSection() {
 	}
 
 	return (
-		<Section header="Presets">
-			<div className="flex flex-col gap-2">
-				<PresetsGridBody state={state} />
+		<Section
+			header="Presets"
+			action={
 				<Button
 					asChild
-					variant="outline"
-					size="lg"
-					className="w-full">
-					<Link href="/presets/new">
-						<IconListNumbers data-icon="inline-start" />
-						Create a Preset
+					variant="ghost"
+					size="icon-xs"
+					className="text-muted-foreground hover:text-foreground">
+					<Link
+						href="/presets/new"
+						aria-label="Create a Preset">
+						<IconPlus className="size-4" />
 					</Link>
 				</Button>
-			</div>
+			}>
+			<PresetsGridBody state={state} />
 		</Section>
 	);
 }
