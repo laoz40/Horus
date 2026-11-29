@@ -18,17 +18,13 @@ import { orpc } from "@/lib/orpc/client";
 import { invalidatePresetCache } from "@/lib/orpc/mutationCache";
 import { showErrorToast, showPresetSaveToast } from "@/lib/toastMessages";
 
-function createDraftId() {
-	return crypto.randomUUID();
-}
-
 export function useCreatePresetForm() {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const saveLocked = useRef(false);
 
 	const [state, setState] = useState<PresetFormState>(() =>
-		createInitialPresetFormState(createDraftId()),
+		createInitialPresetFormState(crypto.randomUUID()),
 	);
 
 	const createPresetMutation = useMutation(
@@ -128,13 +124,13 @@ export function useCreatePresetForm() {
 
 				return;
 			case "ADJUST_SET_COUNT":
-				setState((current) => applySetCountAdjustment(current, event.cardId, event.delta));
+				setState((current) => applySetCountAdjustment(current, event.cardId, event.change));
 
 				return;
 			case "ADD_EXERCISE":
 				setState((current) => ({
 					...current,
-					exercises: [...current.exercises, createPresetExerciseDraft(createDraftId())],
+					exercises: [...current.exercises, createPresetExerciseDraft(crypto.randomUUID())],
 				}));
 
 				return;

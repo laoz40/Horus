@@ -17,6 +17,8 @@ type PresetsGridState =
 	| { kind: "ready"; presets: PresetListItem[] };
 
 function PresetTile({ preset }: { preset: PresetListItem }) {
+	const fallbackLetter = Array.from(preset.name.trim())[0]?.toUpperCase() ?? "";
+
 	return (
 		<div className="flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border bg-card px-3 py-3 text-center text-card-foreground shadow-sm">
 			{preset.icon !== null && (
@@ -24,6 +26,13 @@ function PresetTile({ preset }: { preset: PresetListItem }) {
 					category={preset.icon}
 					className="size-8 shrink-0 text-primary"
 				/>
+			)}
+			{preset.icon === null && (
+				<span
+					aria-hidden="true"
+					className="flex size-8 shrink-0 items-center justify-center text-2xl leading-none font-bold text-primary">
+					{fallbackLetter}
+				</span>
 			)}
 			<span className="line-clamp-2 w-full text-sm font-semibold break-words">{preset.name}</span>
 		</div>

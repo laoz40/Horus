@@ -69,6 +69,7 @@ function PresetNameAndIconField({
 	onToggleIcon: (icon: MuscleGroupCategory) => void;
 }) {
 	const [open, setOpen] = useState(false);
+	const fallbackLetter = Array.from(name.trim())[0]?.toUpperCase() ?? "";
 
 	return (
 		<Popover
@@ -97,7 +98,16 @@ function PresetNameAndIconField({
 									className="size-5 text-primary"
 								/>
 							)}
-							{!selectedIcon && <IconIcons className="size-4 text-muted-foreground" />}
+							{!selectedIcon && fallbackLetter && (
+								<span
+									aria-hidden="true"
+									className="text-base leading-none font-bold text-primary">
+									{fallbackLetter}
+								</span>
+							)}
+							{!selectedIcon && !fallbackLetter && (
+								<IconIcons className="size-4 text-muted-foreground" />
+							)}
 						</Button>
 					</PopoverTrigger>
 					<Input
@@ -182,7 +192,7 @@ function PresetExerciseCard({
 							size="icon-sm"
 							aria-label="Decrease sets"
 							disabled={disabled || exercise.setCount <= MIN_PRESET_SET_COUNT}
-							onClick={() => send({ event: "ADJUST_SET_COUNT", cardId: exercise.id, delta: -1 })}>
+							onClick={() => send({ event: "ADJUST_SET_COUNT", cardId: exercise.id, change: -1 })}>
 							<IconMinus className="size-4" />
 						</Button>
 						<span className="w-8 text-center text-base font-semibold tabular-nums">
@@ -194,7 +204,7 @@ function PresetExerciseCard({
 							size="icon-sm"
 							aria-label="Increase sets"
 							disabled={disabled || exercise.setCount >= MAX_PRESET_SET_COUNT}
-							onClick={() => send({ event: "ADJUST_SET_COUNT", cardId: exercise.id, delta: 1 })}>
+							onClick={() => send({ event: "ADJUST_SET_COUNT", cardId: exercise.id, change: 1 })}>
 							<IconPlus className="size-4" />
 						</Button>
 					</div>

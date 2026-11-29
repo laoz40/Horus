@@ -32,7 +32,7 @@ export type PresetFormEvent =
 	| { event: "OPEN_PICKER"; cardId: string }
 	| { event: "CLOSE_PICKER" }
 	| { event: "SELECT_EXERCISE"; cardId: string; exercise: PickedExercise }
-	| { event: "ADJUST_SET_COUNT"; cardId: string; delta: -1 | 1 }
+	| { event: "ADJUST_SET_COUNT"; cardId: string; change: -1 | 1 }
 	| { event: "ADD_EXERCISE" }
 	| { event: "REMOVE_EXERCISE"; cardId: string }
 	| { event: "SUBMIT" };
@@ -83,7 +83,7 @@ export function applyPresetExerciseSelection(
 export function applySetCountAdjustment(
 	state: PresetFormState,
 	cardId: string,
-	delta: -1 | 1,
+	change: -1 | 1,
 ): PresetFormState {
 	return {
 		...state,
@@ -92,7 +92,7 @@ export function applySetCountAdjustment(
 
 			return {
 				...item,
-				setCount: clampSetCount(item.setCount + delta),
+				setCount: clampSetCount(item.setCount + change),
 			};
 		}),
 	};
