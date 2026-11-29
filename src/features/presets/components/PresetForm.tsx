@@ -2,17 +2,18 @@
 
 import {
 	IconChevronLeft,
+	IconIcons,
 	IconLoader2,
 	IconMinus,
 	IconPlus,
-	IconSearch,
 	IconTrash,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { useState } from "react";
 import { BackNavButton, backNavIconClassName } from "@/components/BackNavButton";
 import { Button } from "@/components/ui/button";
-import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
 	CATEGORY_LABELS,
 	MUSCLE_GROUP_CATEGORIES,
@@ -54,44 +55,95 @@ function PresetTopBar({ isBusy, onSave }: { isBusy: boolean; onSave: () => void 
 	);
 }
 
-function PresetIconPicker({
+function PresetNameAndIconField({
+	name,
 	selectedIcon,
 	disabled,
-	onToggle,
+	onNameChange,
+	onToggleIcon,
 }: {
+	name: string;
 	selectedIcon: MuscleGroupCategory | null;
 	disabled: boolean;
-	onToggle: (icon: MuscleGroupCategory) => void;
+	onNameChange: (name: string) => void;
+	onToggleIcon: (icon: MuscleGroupCategory) => void;
 }) {
-	return (
-		<div className="flex flex-col gap-2">
-			<span className="text-sm font-medium">Icon (optional)</span>
-			<div className="grid grid-cols-4 gap-2">
-				{MUSCLE_GROUP_CATEGORIES.map((category) => {
-					const isSelected = selectedIcon === category;
+	const [open, setOpen] = useState(false);
 
-					return (
+	return (
+		<Popover
+			open={!disabled && open}
+			onOpenChange={setOpen}>
+			<PopoverAnchor asChild>
+				<div className="flex items-center gap-2">
+					<PopoverTrigger asChild>
 						<Button
-							key={category}
 							type="button"
 							variant="outline"
+							size="icon"
 							disabled={disabled}
-							aria-pressed={isSelected}
+							aria-label={
+								selectedIcon
+									? `Preset icon: ${CATEGORY_LABELS[selectedIcon]}`
+									: "Choose preset icon"
+							}
 							className={cn(
-								"h-auto min-h-16 flex-col gap-1 px-1 py-2 text-xs font-medium",
-								isSelected && "border-primary bg-primary/10 text-primary",
+								"shrink-0",
+								selectedIcon && "border-primary/40 bg-primary/10 text-primary",
+							)}>
+							{selectedIcon && (
+								<MuscleGroupIcon
+									category={selectedIcon}
+									className="size-5 text-primary"
+								/>
 							)}
-							onClick={() => onToggle(category)}>
-							<MuscleGroupIcon
-								category={category}
-								className="size-7 text-primary"
-							/>
-							{CATEGORY_LABELS[category]}
+							{!selectedIcon && <IconIcons className="size-4 text-muted-foreground" />}
 						</Button>
-					);
-				})}
-			</div>
-		</div>
+					</PopoverTrigger>
+					<Input
+						id="preset-name"
+						aria-label="Preset name"
+						disabled={disabled}
+						value={name}
+						onChange={(event) => onNameChange(event.target.value)}
+						placeholder="Preset name"
+						maxLength={MAX_PRESET_NAME_LENGTH}
+						autoComplete="off"
+					/>
+				</div>
+			</PopoverAnchor>
+			<PopoverContent
+				align="start"
+				className="w-(--radix-popover-trigger-width) p-2">
+				<div className="grid grid-cols-4 gap-1.5">
+					{MUSCLE_GROUP_CATEGORIES.map((category) => {
+						const isSelected = selectedIcon === category;
+
+						return (
+							<Button
+								key={category}
+								type="button"
+								variant="outline"
+								aria-pressed={isSelected}
+								className={cn(
+									"h-auto min-h-14 flex-col gap-1 px-1 py-1.5 text-xs font-medium",
+									isSelected && "border-primary bg-primary/10 text-primary",
+								)}
+								onClick={() => {
+									onToggleIcon(category);
+									setOpen(false);
+								}}>
+								<MuscleGroupIcon
+									category={category}
+									className="size-6 text-primary"
+								/>
+								{CATEGORY_LABELS[category]}
+							</Button>
+						);
+					})}
+				</div>
+			</PopoverContent>
+		</Popover>
 	);
 }
 
@@ -107,57 +159,56 @@ function PresetExerciseCard({
 	const hasName = exercise.name.trim().length > 0;
 
 	return (
-		<div className="flex flex-col gap-2.5 rounded-lg border bg-card p-3 text-card-foreground">
-			<div className="flex items-center gap-2">
-				<Button
-					type="button"
-					variant="outline"
-					disabled={disabled}
-					className={cn(
-						"min-h-11 min-w-0 flex-1 justify-start gap-2 px-3 text-base font-medium",
-						!hasName && "text-muted-foreground",
-					)}
-					onClick={() => send({ event: "OPEN_PICKER", cardId: exercise.id })}>
-					{!hasName && <IconSearch className="size-4 shrink-0" />}
-					<span className="truncate">{hasName ? exercise.name : "Select exercise"}</span>
-				</Button>
+		<div className="flex flex-col gap-2.5 rounded-lg border bg-muted/50 p-3 text-card-foreground">
+			<Button
+				type="button"
+				variant="outline"
+				disabled={disabled}
+				className={cn(
+					"min-h-11 w-full justify-start px-3 text-base font-medium",
+					!hasName && "text-muted-foreground",
+				)}
+				onClick={() => send({ event: "OPEN_PICKER", cardId: exercise.id })}>
+				<span className="truncate">{hasName ? exercise.name : "Select exercise"}</span>
+			</Button>
+
+			<div className="flex items-center justify-between gap-2">
+				<div className="flex items-center gap-3">
+					<span className="text-sm text-muted-foreground">Sets</span>
+					<div className="flex items-center gap-2">
+						<Button
+							type="button"
+							variant="outline"
+							size="icon-sm"
+							aria-label="Decrease sets"
+							disabled={disabled || exercise.setCount <= MIN_PRESET_SET_COUNT}
+							onClick={() => send({ event: "ADJUST_SET_COUNT", cardId: exercise.id, delta: -1 })}>
+							<IconMinus className="size-4" />
+						</Button>
+						<span className="w-8 text-center text-base font-semibold tabular-nums">
+							{exercise.setCount}
+						</span>
+						<Button
+							type="button"
+							variant="outline"
+							size="icon-sm"
+							aria-label="Increase sets"
+							disabled={disabled || exercise.setCount >= MAX_PRESET_SET_COUNT}
+							onClick={() => send({ event: "ADJUST_SET_COUNT", cardId: exercise.id, delta: 1 })}>
+							<IconPlus className="size-4" />
+						</Button>
+					</div>
+				</div>
 				<Button
 					type="button"
 					variant="ghost"
-					size="icon"
+					size="icon-sm"
 					disabled={disabled}
 					aria-label="Remove exercise"
 					className="shrink-0 text-muted-foreground hover:text-destructive"
 					onClick={() => send({ event: "REMOVE_EXERCISE", cardId: exercise.id })}>
 					<IconTrash className="size-4" />
 				</Button>
-			</div>
-
-			<div className="flex items-center justify-between">
-				<span className="text-sm text-muted-foreground">Sets</span>
-				<div className="flex items-center gap-2">
-					<Button
-						type="button"
-						variant="outline"
-						size="icon-sm"
-						aria-label="Decrease sets"
-						disabled={disabled || exercise.setCount <= MIN_PRESET_SET_COUNT}
-						onClick={() => send({ event: "ADJUST_SET_COUNT", cardId: exercise.id, delta: -1 })}>
-						<IconMinus className="size-4" />
-					</Button>
-					<span className="w-8 text-center text-base font-semibold tabular-nums">
-						{exercise.setCount}
-					</span>
-					<Button
-						type="button"
-						variant="outline"
-						size="icon-sm"
-						aria-label="Increase sets"
-						disabled={disabled || exercise.setCount >= MAX_PRESET_SET_COUNT}
-						onClick={() => send({ event: "ADJUST_SET_COUNT", cardId: exercise.id, delta: 1 })}>
-						<IconPlus className="size-4" />
-					</Button>
-				</div>
 			</div>
 		</div>
 	);
@@ -177,29 +228,15 @@ export default function PresetForm() {
 
 			<div className="no-scrollbar ios-safe-area-bottom min-h-0 flex-1 overflow-y-auto">
 				<div className="flex flex-col gap-5 px-4 py-4">
-					<Field>
-						<FieldLabel htmlFor="preset-name">Name</FieldLabel>
-						<FieldContent>
-							<Input
-								id="preset-name"
-								disabled={isBusy}
-								value={state.name}
-								onChange={(event) => send({ event: "SET_NAME", name: event.target.value })}
-								placeholder="e.g. Push Day"
-								maxLength={MAX_PRESET_NAME_LENGTH}
-								autoComplete="off"
-							/>
-						</FieldContent>
-					</Field>
-
-					<PresetIconPicker
+					<PresetNameAndIconField
+						name={state.name}
 						selectedIcon={state.icon}
 						disabled={isBusy}
-						onToggle={(icon) => send({ event: "TOGGLE_ICON", icon })}
+						onNameChange={(name) => send({ event: "SET_NAME", name })}
+						onToggleIcon={(icon) => send({ event: "TOGGLE_ICON", icon })}
 					/>
 
 					<div className="flex flex-col gap-2">
-						<span className="text-sm font-medium">Exercises</span>
 						<div className="flex flex-col gap-2">
 							{state.exercises.map((exercise) => (
 								<PresetExerciseCard
@@ -213,10 +250,10 @@ export default function PresetForm() {
 
 						<Button
 							type="button"
-							variant="outline"
+							variant="ghost"
 							size="lg"
 							disabled={isBusy}
-							className="w-full"
+							className="w-full text-muted-foreground"
 							onClick={() => send({ event: "ADD_EXERCISE" })}>
 							<IconPlus data-icon="inline-start" />
 							Add Exercise

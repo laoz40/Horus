@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { useFieldArray, useFormContext, useFormState } from "react-hook-form";
 import { createDefaultSet } from "@/features/workout-form/lib/WorkoutFormDefaults";
 import ExerciseCollapsibles from "@/features/workout-form/components/ExerciseCollapsibles";
-import { ExerciseNameInputDropdown } from "@/features/workout-form/components/ExerciseNameInputDropdown";
+import { ExerciseNameInputDropdown } from "@/features/exercise-picker/components/ExerciseNameInputDropdown";
 import { MuscleGroupExerciseBrowser } from "@/features/exercise-picker/components/MuscleGroupExerciseBrowser";
 import { useExerciseNamePicker } from "@/features/workout-form/hooks/useExerciseNamePicker";
 import type { RestTimerStore } from "@/features/workout-form/stores/restTimerStore";
