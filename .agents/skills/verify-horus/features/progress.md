@@ -1,12 +1,12 @@
 # Progress
 
-`/progress` shows "Your progress" with a back button to the dashboard. Its exercise browser opens weight progression, recent completed sets, and personal records. The year heatmap and year picker live on the dashboard.
+`/progress` shows "Your progress" with a back link (`aria-label="Back to workouts"`) to the dashboard. Its exercise browser opens `/progress/exercise/[exerciseName]` with weight progression, recent completed sets, and personal records. The year heatmap and year picker live on the dashboard.
 
 ## Sub-features
 
-- `exercise-browser` — choose a muscle group and exercise; "Back to progress" returns with the group selection preserved.
-- `weight-progression` — weekly maximum weight from completed sets with at least 4 reps, with 3 months, 6 months, 1 year, and All time ranges.
-- `recent-sets` — expand "Recent sets" to see completed weights, reps, completion times, and available PR badges.
+- `exercise-browser` — choose a muscle group and exercise (`"Back to categories"` returns to the grid); `"Back to progress"` returns from exercise details with the group selection preserved.
+- `weight-progression` — weekly maximum weight from completed sets with at least 4 reps, with 3 months, 6 months (default), 1 year, and All time ranges.
+- `recent-sets` — expand "Recent sets" to see completed weights, reps, completion times, and at most one primary PR badge per row (`Weight PR` > `Volume PR` > `Reps PR`).
 - `personal-records` — exercise details show separate weight, single-set volume, and bodyweight reps cards when those records exist. Large values use the primary color; cards have consistent spacing, no achieved dates, and no navigation action.
 
 ## How to get to it (user POV)
