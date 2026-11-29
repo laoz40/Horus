@@ -36,9 +36,9 @@ const mutationErrorMessages = {
 		failure: "Failed to save exercise.",
 		unauthorized: "You must be signed in to edit exercises.",
 	},
-	combine: {
-		failure: "Failed to combine exercises.",
-		unauthorized: "You must be signed in to combine exercises.",
+	merge: {
+		failure: "Failed to merge exercises.",
+		unauthorized: "You must be signed in to merge exercises.",
 	},
 	delete: {
 		failure: "Failed to delete exercise.",
@@ -48,10 +48,10 @@ const mutationErrorMessages = {
 
 type ExerciseEditorEvent =
 	| { event: "NAME_CHANGED"; name: string }
-	| { event: "CATEGORIES_CHANGED"; categories: MuscleGroupCategory[] }
+	| { event: "MUSCLE_GROUPS_CHANGED"; muscleGroups: MuscleGroupCategory[] }
 	| { event: "SAVE" }
 	| { event: "DELETE" }
-	| { event: "COMBINE" }
+	| { event: "MERGE" }
 	| { event: "CANCEL_MERGE" }
 	| {
 			event: "FAILED";
@@ -64,12 +64,12 @@ type ExerciseEditOperation =
 	| { state: "saving" }
 	| { state: "deleting" }
 	| { state: "confirmingMerge"; existingExercise: ExerciseCatalogItem }
-	| { state: "combining"; existingExercise: ExerciseCatalogItem };
+	| { state: "merging"; existingExercise: ExerciseCatalogItem };
 
 type ExerciseEditorStore = {
 	state: ExerciseEditOperation;
 	name: string;
-	categories: MuscleGroupCategory[];
+	muscleGroups: MuscleGroupCategory[];
 	send: (event: ExerciseEditorEvent) => void;
 };
 
@@ -98,7 +98,7 @@ function handleMutationError(
 			return;
 		case "EXERCISE_NOT_FOUND":
 			showErrorToast(
-				action === "combine"
+				action === "merge"
 					? "Couldn't find one of these exercises."
 					: "Couldn't find this exercise.",
 			);
@@ -135,7 +135,7 @@ function failureState(
 		} as const;
 	}
 
-	if (state.state === "combining")
+	if (state.state === "merging")
 		return {
 			state: { state: "confirmingMerge", existingExercise: state.existingExercise },
 			report: true,
@@ -153,7 +153,7 @@ function canSend(
 
 	if (event.event === "DELETE") return state.state === "editing" && editor.state === "edit";
 
-	if (event.event === "COMBINE") return state.state === "confirmingMerge";
+	if (event.event === "MERGE") return state.state === "confirmingMerge";
 
 	return true;
 }
@@ -162,8 +162,8 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 	const queryClient = useQueryClient();
 
 	const saveExercise = useMutation({
-		mutationFn: ({ name, categories }: Pick<ExerciseEditorStore, "name" | "categories">) => {
-			const input = { name: name.trim(), muscleGroups: writeSelectedCategories(categories) };
+		mutationFn: ({ name, muscleGroups }: Pick<ExerciseEditorStore, "name" | "muscleGroups">) => {
+			const input = { name: name.trim(), muscleGroups: writeSelectedCategories(muscleGroups) };
 
 			if (editor.state === "create") return orpc.exercises.create.call(input);
 
@@ -200,19 +200,19 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 		onError: (error: Parameters<typeof handleMutationError>[0]) => reportFailure(error, "delete"),
 	});
 
-	const combineExercises = useMutation({
+	const mergeExercises = useMutation({
 		mutationFn: async ({
 			existingExercise,
-			categories,
+			muscleGroups,
 		}: {
 			existingExercise: ExerciseCatalogItem;
-			categories: MuscleGroupCategory[];
+			muscleGroups: MuscleGroupCategory[];
 		}) => {
 			if (editor.state === "create") {
 				const data = await orpc.exercises.update.call({
 					id: existingExercise.id,
 					name: existingExercise.name,
-					muscleGroups: unionSelectedCategories(existingExercise.muscleGroups, categories),
+					muscleGroups: unionSelectedCategories(existingExercise.muscleGroups, muscleGroups),
 				});
 
 				return data.exercise;
@@ -221,7 +221,7 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 			const data = await orpc.exercises.merge.call({
 				sourceId: editor.exercise.id,
 				targetId: existingExercise.id,
-				sourceMuscleGroups: writeSelectedCategories(categories),
+				sourceMuscleGroups: writeSelectedCategories(muscleGroups),
 			});
 
 			return data.targetExercise;
@@ -233,21 +233,21 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 				finish("catalog");
 			} else {
 				mergeExercisesInListCache(queryClient, editor.exercise.id, exercise);
-				showInfoToast("Exercises combined");
+				showInfoToast("Exercises merged");
 				finish("merge");
 			}
 		},
 		onError: (error: Parameters<typeof handleMutationError>[0]) =>
-			reportFailure(error, editor.state === "create" ? "save" : "combine"),
+			reportFailure(error, editor.state === "create" ? "save" : "merge"),
 	});
 
 	const [store] = useState(function initializeStore() {
 		return createStore<ExerciseEditorStore>()((set, get) => ({
 			state: { state: "editing" },
 			name: getExerciseEditInitialName(editor),
-			categories: getExerciseEditInitialCategories(editor),
+			muscleGroups: getExerciseEditInitialCategories(editor),
 			send(event) {
-				const { state, name, categories } = get();
+				const { state, name, muscleGroups } = get();
 
 				if (!canSend(event, state, editor)) return;
 
@@ -266,8 +266,8 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 						set({ name: event.name });
 
 						return;
-					case "CATEGORIES_CHANGED":
-						set({ categories: event.categories });
+					case "MUSCLE_GROUPS_CHANGED":
+						set({ muscleGroups: event.muscleGroups });
 
 						return;
 					case "CANCEL_MERGE":
@@ -276,7 +276,7 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 						return;
 					case "SAVE":
 						set({ state: { state: "saving" } });
-						saveExercise.mutate({ name, categories });
+						saveExercise.mutate({ name, muscleGroups });
 
 						return;
 					case "DELETE":
@@ -284,11 +284,11 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 						deleteExercise.mutate();
 
 						return;
-					case "COMBINE":
+					case "MERGE":
 						if (state.state !== "confirmingMerge") return;
 
-						set({ state: { state: "combining", existingExercise: state.existingExercise } });
-						combineExercises.mutate({ existingExercise: state.existingExercise, categories });
+						set({ state: { state: "merging", existingExercise: state.existingExercise } });
+						mergeExercises.mutate({ existingExercise: state.existingExercise, muscleGroups });
 
 						return;
 					default: {

@@ -52,7 +52,7 @@ function ExerciseEditDeleteButton({
 	const isBusy = useStore(
 		store,
 		(s) =>
-			s.state.state === "saving" || s.state.state === "deleting" || s.state.state === "combining",
+			s.state.state === "saving" || s.state.state === "deleting" || s.state.state === "merging",
 	);
 
 	const send = useStore(store, (s) => s.send);
@@ -97,22 +97,24 @@ function ExerciseEditNameField({ store }: ExerciseEditorStoreProps) {
 	);
 }
 
-function ExerciseEditCategoriesField({ store }: ExerciseEditorStoreProps) {
-	const categories = useStore(store, (s) => s.categories);
+function ExerciseEditMuscleGroupsField({ store }: ExerciseEditorStoreProps) {
+	const muscleGroups = useStore(store, (s) => s.muscleGroups);
 
 	const send = useStore(store, (s) => s.send);
 
 	return (
 		<div className="flex flex-col gap-2">
-			<p className="text-sm font-medium">Categories</p>
+			<p className="text-sm font-medium">Muscle groups</p>
 			<MuscleGroupMultiSelect
-				selectedCategories={categories}
-				onChange={(nextCategories) =>
-					send({ event: "CATEGORIES_CHANGED", categories: nextCategories })
+				selectedMuscleGroups={muscleGroups}
+				onChange={(nextMuscleGroups) =>
+					send({ event: "MUSCLE_GROUPS_CHANGED", muscleGroups: nextMuscleGroups })
 				}
 			/>
-			{categories.length === 0 && (
-				<p className="text-sm text-muted-foreground">Won&apos;t appear in category browse.</p>
+			{muscleGroups.length === 0 && (
+				<p className="text-sm text-muted-foreground">
+					Won&apos;t appear when browsing by muscle group.
+				</p>
 			)}
 		</div>
 	);
@@ -148,14 +150,14 @@ function ExerciseEditMergeDialog({
 	const sourceName = useStore(store, (s) => {
 		if (editor.state === "edit") return editor.exercise.name;
 
-		if (s.state.state !== "confirmingMerge" && s.state.state !== "combining") return "";
+		if (s.state.state !== "confirmingMerge" && s.state.state !== "merging") return "";
 
 		return s.name.trim();
 	});
 
 	const send = useStore(store, (s) => s.send);
 
-	if (state.state !== "confirmingMerge" && state.state !== "combining") return null;
+	if (state.state !== "confirmingMerge" && state.state !== "merging") return null;
 
 	return (
 		<ExerciseMergeDialog
@@ -167,8 +169,8 @@ function ExerciseEditMergeDialog({
 			targetName={state.existingExercise.name}
 			sourceWorkoutCount={editor.state === "edit" ? editor.exercise.workoutCount : 0}
 			kind={editor.state}
-			onCombine={() => send({ event: "COMBINE" })}
-			isCombining={state.state === "combining"}
+			onMerge={() => send({ event: "MERGE" })}
+			isMerging={state.state === "merging"}
 		/>
 	);
 }
@@ -186,7 +188,7 @@ function ExerciseEditForm({ editor, onClose }: ExerciseEditFormProps) {
 
 			<div className="flex flex-col gap-5">
 				<ExerciseEditNameField store={store} />
-				<ExerciseEditCategoriesField store={store} />
+				<ExerciseEditMuscleGroupsField store={store} />
 
 				{editor.state === "edit" && (
 					<p className="text-sm text-muted-foreground">

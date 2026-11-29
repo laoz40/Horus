@@ -3,7 +3,7 @@ export type SetPrType = "weight" | "volume" | "bodyweightReps";
 export const setPrLabels = {
 	weight: "Weight PR",
 	volume: "Volume PR",
-	bodyweightReps: "Reps PR",
+	bodyweightReps: "Bodyweight Reps PR",
 } satisfies Record<SetPrType, string>;
 
 export function buildSetPrTypes(set: {

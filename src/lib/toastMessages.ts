@@ -70,7 +70,7 @@ export const showSetPrToast = (
 	const messageByPrType = {
 		weight: `New weight PR for ${exerciseName}`,
 		volume: `New volume PR for ${exerciseName}`,
-		bodyweightReps: `New reps PR for ${exerciseName}`,
+		bodyweightReps: `New bodyweight reps PR for ${exerciseName}`,
 	} as const;
 
 	toast.success(messageByPrType[prType], {

@@ -21,7 +21,7 @@ type CategoryExercise = PickedExercise & {
 	normalizedName: string;
 };
 
-function ExerciseCategoryList({
+function ExerciseMuscleGroupList({
 	exercises,
 	isLoading,
 	onSelect,
@@ -45,7 +45,7 @@ function ExerciseCategoryList({
 	}
 
 	if (exercises.length === 0) {
-		return <p className="px-2 text-sm text-muted-foreground">No exercises in this category.</p>;
+		return <p className="px-2 text-sm text-muted-foreground">No exercises in this muscle group.</p>;
 	}
 
 	return (
@@ -70,16 +70,16 @@ function ExerciseCategoryList({
 	);
 }
 
-function ExerciseCategoryView({
-	category,
+function ExerciseMuscleGroupView({
+	muscleGroup,
 	onBack,
 	onSelect,
 }: {
-	category: MuscleGroupCategory;
+	muscleGroup: MuscleGroupCategory;
 	onBack: () => void;
 	onSelect: (exercise: PickedExercise) => void;
 }) {
-	const { exercises, isLoading, isFetching } = useExercisesByCategory(category);
+	const { exercises, isLoading, isFetching } = useExercisesByCategory(muscleGroup);
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -88,9 +88,9 @@ function ExerciseCategoryView({
 				variant="ghost"
 				className="h-auto min-h-9 w-full shrink-0 justify-start gap-0.5 px-0 py-1 text-left text-base font-bold has-[>svg]:px-0"
 				onClick={onBack}
-				aria-label="Back to categories">
+				aria-label="Back to muscle groups">
 				<IconChevronLeft className="-ms-1.5 size-5 shrink-0" />
-				{CATEGORY_LABELS[category]}
+				{CATEGORY_LABELS[muscleGroup]}
 				{isFetching && (
 					<span className="ms-2 flex items-center gap-1 text-sm font-normal text-muted-foreground">
 						<IconLoader2
@@ -101,7 +101,7 @@ function ExerciseCategoryView({
 					</span>
 				)}
 			</Button>
-			<ExerciseCategoryList
+			<ExerciseMuscleGroupList
 				exercises={exercises}
 				isLoading={isLoading}
 				onSelect={onSelect}
@@ -115,24 +115,24 @@ export function MuscleGroupExerciseBrowser({
 }: {
 	onSelectExercise: (exercise: PickedExercise) => void;
 }) {
-	const [selectedCategory, setSelectedCategory] = useState<MuscleGroupCategory | null>(null);
+	const [selectedMuscleGroup, setSelectedMuscleGroup] = useState<MuscleGroupCategory | null>(null);
 
-	if (selectedCategory === null) {
+	if (selectedMuscleGroup === null) {
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
 				<div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-4 gap-2">
-					{MUSCLE_GROUP_CATEGORIES.map((category) => (
+					{MUSCLE_GROUP_CATEGORIES.map((muscleGroup) => (
 						<Button
-							key={category}
+							key={muscleGroup}
 							type="button"
 							variant="outline"
 							className="h-full min-h-11 w-full flex-col gap-1 py-1 text-xl font-semibold"
-							onClick={() => setSelectedCategory(category)}>
+							onClick={() => setSelectedMuscleGroup(muscleGroup)}>
 							<MuscleGroupIcon
-								category={category}
+								category={muscleGroup}
 								className="size-10 text-primary"
 							/>
-							{CATEGORY_LABELS[category]}
+							{CATEGORY_LABELS[muscleGroup]}
 						</Button>
 					))}
 				</div>
@@ -141,9 +141,9 @@ export function MuscleGroupExerciseBrowser({
 	}
 
 	return (
-		<ExerciseCategoryView
-			category={selectedCategory}
-			onBack={() => setSelectedCategory(null)}
+		<ExerciseMuscleGroupView
+			muscleGroup={selectedMuscleGroup}
+			onBack={() => setSelectedMuscleGroup(null)}
 			onSelect={onSelectExercise}
 		/>
 	);

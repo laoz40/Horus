@@ -16,12 +16,12 @@ export function getExerciseMergeDialogDescription({
 	}
 
 	if (sourceWorkoutCount === 0) {
-		return `Muscle groups will be combined onto ${targetName}. Personal records will be recalculated.`;
+		return `Muscle groups will be merged into ${targetName}. Personal records will be recalculated.`;
 	}
 
 	return `All ${formatWorkoutCount(sourceWorkoutCount)} will count toward ${targetName}. Personal records will be recalculated.`;
 }
 
 export function getExerciseMergeDialogLead(sourceName: string, targetName: string): string {
-	return `You already have ${targetName}. Combine ${sourceName} into it?`;
+	return `You already have ${targetName}. Merge ${sourceName} into it?`;
 }

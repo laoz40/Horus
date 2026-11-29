@@ -6,36 +6,36 @@ import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscle
 import { cn } from "@/lib/utils";
 
 interface MuscleGroupMultiSelectProps {
-	selectedCategories: MuscleGroupCategory[];
-	onChange: (categories: MuscleGroupCategory[]) => void;
+	selectedMuscleGroups: MuscleGroupCategory[];
+	onChange: (muscleGroups: MuscleGroupCategory[]) => void;
 }
 
-function toggleCategory(
-	selectedCategories: MuscleGroupCategory[],
-	category: MuscleGroupCategory,
+function toggleMuscleGroup(
+	selectedMuscleGroups: MuscleGroupCategory[],
+	muscleGroup: MuscleGroupCategory,
 ): MuscleGroupCategory[] {
-	if (selectedCategories.includes(category)) {
-		return selectedCategories.filter((selectedCategory) => selectedCategory !== category);
+	if (selectedMuscleGroups.includes(muscleGroup)) {
+		return selectedMuscleGroups.filter((selected) => selected !== muscleGroup);
 	}
 
-	return [...selectedCategories, category];
+	return [...selectedMuscleGroups, muscleGroup];
 }
 
 export default function MuscleGroupMultiSelect({
-	selectedCategories,
+	selectedMuscleGroups,
 	onChange,
 }: MuscleGroupMultiSelectProps) {
 	return (
 		<div className="flex flex-wrap gap-2">
 			{MUSCLE_CATEGORY_OPTIONS.map((option) => {
-				const isSelected = selectedCategories.includes(option.category);
+				const isSelected = selectedMuscleGroups.includes(option.category);
 
 				return (
 					<button
 						key={option.category}
 						type="button"
 						aria-pressed={isSelected}
-						onClick={() => onChange(toggleCategory(selectedCategories, option.category))}
+						onClick={() => onChange(toggleMuscleGroup(selectedMuscleGroups, option.category))}
 						className="rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
 						<Badge
 							variant={isSelected ? "default" : "outline"}
