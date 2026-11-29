@@ -177,3 +177,11 @@
 - Risk: 7/10. Users may believe workout changes were saved when the database still contains the previous values.
 - Gap: `tests/workout-history.spec.ts` covers successful edits, but does not delay or fail the update request to assert optimistic history and rollback. The existing failed-create proposal covers the separate create flow.
 - Level: E2E, extending the edit journey with a delayed failed update response and visible history assertions.
+
+### Create and view presets on the dashboard
+
+- Behavior: From the dashboard, open Create a Preset, enter a preset name, optionally toggle a muscle group icon, add exercises by picking from the muscle group browser and by creating a new exercise, adjust set counts, and save. The user returns to the dashboard where the new preset appears in oldest-first order in the 2-column grid with its icon (when selected) and survives reload. Newly created exercises also appear in the Exercise Library.
+- Regression: Broken preset persistence, missing `preset_exercises` writes, dropped custom exercise creation in the Exercise Library, stale dashboard preset cache after navigation, or incorrect ordering.
+- Risk: 6/10. Users lose newly created presets or see stale tiles on the dashboard after saving.
+- Gap: No existing E2E tests cover presets creation or dashboard preset rendering.
+- Level: E2E, exercising the full `/presets/new` form, dashboard read-back, reload persistence, and Exercise Library check through the UI.

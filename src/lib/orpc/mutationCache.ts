@@ -57,3 +57,12 @@ export function invalidateExerciseCache(
 		void queryClient.invalidateQueries({ queryKey: orpc.workouts.list.key() });
 	}
 }
+
+export async function invalidatePresetCache(queryClient: QueryClient) {
+	// Creating a preset can add new exercises to the Exercise Library.
+	void queryClient.invalidateQueries({ queryKey: orpc.exercises.key() });
+
+	await queryClient.invalidateQueries({
+		queryKey: orpc.presets.list.key(),
+	});
+}

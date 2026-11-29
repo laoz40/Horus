@@ -5,6 +5,7 @@ import { Migrator } from "effect/sql";
 import { z } from "zod";
 import initial from "../../migrations/001_initial";
 import betterAuthAccountIdentity from "../../migrations/002_better_auth_account_identity";
+import presets from "../../migrations/003_presets";
 
 config({ path: ".env.local", quiet: true });
 
@@ -19,6 +20,7 @@ const migrate = Migrator.make({})({
 	loader: Migrator.fromRecord({
 		"001_initial": initial,
 		"002_better_auth_account_identity": betterAuthAccountIdentity,
+		"003_presets": presets,
 	}),
 }).pipe(
 	Effect.tap((applied) =>

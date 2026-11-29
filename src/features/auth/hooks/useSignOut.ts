@@ -31,10 +31,14 @@ export default function useSignOut() {
 				Effect.tap(() =>
 					Effect.gen(function* () {
 						yield* Effect.promise(() =>
-							queryClient.cancelQueries({ queryKey: orpc.dashboard.key() }),
+							Promise.all([
+								queryClient.cancelQueries({ queryKey: orpc.dashboard.key() }),
+								queryClient.cancelQueries({ queryKey: orpc.presets.key() }),
+							]),
 						);
 
 						queryClient.removeQueries({ queryKey: orpc.dashboard.key() });
+						queryClient.removeQueries({ queryKey: orpc.presets.key() });
 						router.refresh();
 						router.replace("/");
 					}),

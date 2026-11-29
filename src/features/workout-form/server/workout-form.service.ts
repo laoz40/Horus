@@ -5,6 +5,7 @@ import type { WorkoutForSave } from "@/features/workout-form/lib/validateWorkout
 import { withTransaction } from "@/lib/db/sql";
 import {
 	WorkoutExerciseDb,
+	type ExerciseGlobal,
 	type PreparedWorkoutWriteExercise,
 } from "@/features/workout-form/server/workout-exercises.db";
 import { WorkoutFormDb } from "@/features/workout-form/server/workout-form.db";
@@ -29,18 +30,18 @@ type WorkoutSaveInput = {
 	workout: WorkoutForSave;
 };
 
-const createMissingExercisesAndAttachIds = (input: {
+export const ensureExerciseIdsByNormalizedName = (input: {
 	userId: string;
-	exercises: PreparedWorkoutWriteExercise[];
+	exercises: readonly ExerciseGlobal[];
 }) =>
 	Effect.gen(function* () {
-		if (input.exercises.length === 0) return [];
+		if (input.exercises.length === 0) return new Map<string, string>();
 
 		const db = yield* WorkoutExerciseDb;
 
 		let storedExercises = yield* db.find({
 			userId: input.userId,
-			names: input.exercises.map((exercise) => exercise.global.normalizedName),
+			names: input.exercises.map((exercise) => exercise.normalizedName),
 		});
 
 		const missing = getMissingExercises({ exercises: input.exercises, storedExercises });
@@ -51,7 +52,22 @@ const createMissingExercisesAndAttachIds = (input: {
 			storedExercises = [...storedExercises, ...createdExercises];
 		}
 
-		return yield* attachExerciseIdsToWorkout({ exercises: input.exercises, storedExercises });
+		return new Map(storedExercises.map((exercise) => [exercise.normalizedName, exercise.id]));
+	});
+
+const createMissingExercisesAndAttachIds = (input: {
+	userId: string;
+	exercises: PreparedWorkoutWriteExercise[];
+}) =>
+	Effect.gen(function* () {
+		if (input.exercises.length === 0) return [];
+
+		const exerciseIdsByName = yield* ensureExerciseIdsByNormalizedName({
+			userId: input.userId,
+			exercises: input.exercises.map((exercise) => exercise.global),
+		});
+
+		return yield* attachExerciseIdsToWorkout({ exercises: input.exercises, exerciseIdsByName });
 	});
 
 export const createWorkout = (createInput: WorkoutSaveInput) =>
