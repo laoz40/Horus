@@ -5,8 +5,11 @@ From `/workouts/new` the user logs a workout: pick an exercise via the muscle-gr
 ## Sub-features
 
 - `pick-exercise-grid` — with no exercise name yet, tap a muscle-group button (e.g. "Chest"), then an exercise button (e.g. "Bench Press").
-- `pick-exercise-search` — type in the combobox (`{"fill":{"combobox":"Exercise name","value":"Bench Press"}}`), wait for debounced search, click the matching `role=option`.
-- `log-sets` — inputs labeled "Weight (kg)" and "Reps". Adding a set focuses its weight input. The weight placeholder uses the last completed set in the current exercise, then the latest saved completed set, then `kg`. The `kg` placeholder pulses while loading recent sets. Completing a set (checkbox "Color success") starts the "Rest Timer" drawer.
+- `pick-exercise-search` — type in the combobox (`{"fill":{"combobox":"Exercise name","value":"Bench Press"}}`), wait for suggestions, click the matching `role=option` (or `"Search Online"`).
+- `log-sets` — inputs labeled "Weight (kg)" and "Reps". Adding a set focuses its weight input. The weight placeholder uses the last completed set in the current exercise, then the latest saved completed set, then `kg`. The `kg` placeholder pulses while loading recent sets. Completing a set (checkbox "Color success") validates positive whole-number reps and starts the "Rest Timer" drawer. In edit mode, each set's checkbox becomes a delete button (showing `"Set deleted"`).
+- `difficulty-and-notes` — collapsible `"Difficulty"` (0–4 slider) and `"Notes"` (`"Write a note..."`) sections per exercise.
+- `recent-sets` — bottom-bar `"Recent sets"` (`aria-label="Recent sets"`) opens the `"Most Recent Sets"` dialog for the active exercise.
+- `discard-confirm` — top-bar `"Back"` (`aria-label="Back"`) opens `"Discard workout?"` (`"Keep editing"` / `"Discard"`).
 - `exercise-selection` — switching exercises preserves edit mode; deleting the selected exercise returns to normal mode with the next exercise selected, or the previous one when deleting the last entry.
 - `rest-timer` — completing a set opens drawer "Rest Timer" with a primary-color "Stop timer?" button before two minutes and a destructive "Stop timer!" button from two minutes onward; the page behind it is blocked until dismissed.
 - `save` — top-bar "Finish" validates the workout and opens the "Save Workout" dialog only if valid, including when signed out. Invalid workouts stay on the form. "Save" validates again and immediately shows a spinner with "Saving workout". New workouts stay on the form until saving and refreshing history succeeds, then redirect to `/workouts`. A failed create shows an error and keeps all entered values available for retry. Existing-workout edits still navigate immediately. The same toast changes to "Saved <name>" after saving and refreshing history, or an error if saving fails.
@@ -15,7 +18,7 @@ From `/workouts/new` the user logs a workout: pick an exercise via the muscle-gr
 
 ## How to get to it (user POV)
 
-- Floating "Start Workout" button → `/workouts/new`.
+- Floating "Start Workout" link (`role="link"`, `aria-label="Start Workout"`) → `/workouts/new`.
 - Dashboard → Workout history → a workout card's options (`aria-label="Workout options"`) → "Edit" → `/workouts/<id>/edit`.
 
 ## Driving it with drive.mjs
@@ -57,7 +60,7 @@ Preconditions: doctor authenticated; note the verify user's `workouts` row count
 - **Hydration race on first click**: clicking "Finish" immediately after `goto` can fire before React attaches handlers. Keep a `{"wait": 2000}` after `goto` before interacting.
 - The save dialog name field is labeled "Enter workout name" — use `{"fill": {"name": "Enter workout name", ...}}`.
 - Combobox search placeholder is "Search an exercise..." but the reliable handle is `combobox` + `"Exercise name"`.
-- Set completion is the checkbox "Color success" (color-swatch toggle). Heatmap/PR aggregates only count completed sets.
-- Finish validates before opening the save dialog; Save validates again. Validation requires at least one named exercise with a nonempty set and positive whole-number reps on each nonempty set. Blank weight saves as zero; fully blank rows are omitted. Invalid workouts stay on the form and scroll to the first invalid exercise.
+- Set completion is the checkbox with `aria-label="Color success"`. Heatmap/PR aggregates only count completed sets.
+- Finish validates before opening the save dialog; Save validates again. Validation requires at least one exercise name of 2+ characters with a nonempty set and positive whole-number reps on each nonempty set. Blank weight saves as zero; fully blank rows are omitted. Invalid workouts stay on the form and scroll to the first invalid exercise.
 - The duration timer starts on page load and is saved as `duration_seconds`.
 - Cleanup: this feature creates rows — delete the verify user's workouts afterwards (SKILL.md Cleanup).
