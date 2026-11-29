@@ -34,6 +34,7 @@ Designed primarily for mobile touchscreen devices, usually used as an installed 
 
 ## Behavior
 
+- Use canonical domain terminology from [GLOSSARY.md](./GLOSSARY.md).
 - Ask user before making assumptions that change behavior, UX, architecture
 - never use ignore to bypass linter
 - Match verification to risk: skip checks for non-functional edits (comments, docs, wording); use relevant checks for small, low-risk code changes (lint, format, typecheck). Run `bun run verify` after substantive changes and before PRs containing functional changes.

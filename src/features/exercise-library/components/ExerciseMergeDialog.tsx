@@ -24,8 +24,8 @@ interface ExerciseMergeDialogProps {
 	targetName: string;
 	sourceWorkoutCount: number;
 	kind: "create" | "edit";
-	onCombine: () => void;
-	isCombining: boolean;
+	onMerge: () => void;
+	isMerging: boolean;
 }
 
 export default function ExerciseMergeDialog({
@@ -35,8 +35,8 @@ export default function ExerciseMergeDialog({
 	targetName,
 	sourceWorkoutCount,
 	kind,
-	onCombine,
-	isCombining,
+	onMerge,
+	isMerging,
 }: ExerciseMergeDialogProps) {
 	return (
 		<AlertDialog
@@ -44,7 +44,7 @@ export default function ExerciseMergeDialog({
 			onOpenChange={onOpenChange}>
 			<AlertDialogContent size="sm">
 				<AlertDialogHeader>
-					<AlertDialogTitle>Combine exercises?</AlertDialogTitle>
+					<AlertDialogTitle>Merge exercises?</AlertDialogTitle>
 					<AlertDialogDescription className="text-balance">
 						{getExerciseMergeDialogLead(sourceName, targetName)}
 					</AlertDialogDescription>
@@ -57,18 +57,18 @@ export default function ExerciseMergeDialog({
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel disabled={isCombining}>Cancel</AlertDialogCancel>
+					<AlertDialogCancel disabled={isMerging}>Cancel</AlertDialogCancel>
 					<AlertDialogAction
-						disabled={isCombining}
+						disabled={isMerging}
 						onClick={(event) => {
-							// Keep confirmation visible while combining and after a failed request.
+							// Keep confirmation visible while merging and after a failed request.
 							event.preventDefault();
-							onCombine();
+							onMerge();
 						}}>
 						<ExerciseMutationLabel
-							isPending={isCombining}
-							label="Combine"
-							pendingLabel="Combining"
+							isPending={isMerging}
+							label="Merge"
+							pendingLabel="Merging"
 						/>
 					</AlertDialogAction>
 				</AlertDialogFooter>

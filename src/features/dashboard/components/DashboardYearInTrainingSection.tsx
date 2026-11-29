@@ -20,7 +20,7 @@ type YearInTrainingState =
 	| { kind: "error" }
 	| { kind: "ready"; year: number; values: HeatmapValue[] };
 
-const emptyText = "Your consistency map starts with your next session.";
+const emptyText = "Your consistency map starts with your next workout.";
 
 type DashboardYearInTrainingSectionProps = {
 	userId: string | null;

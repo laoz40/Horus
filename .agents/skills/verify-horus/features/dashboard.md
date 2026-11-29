@@ -10,7 +10,7 @@ The dashboard (`/`) is the home screen: a personalized greeting with an account 
 - `presets-stub-create` — "Create a Preset" below the presets shows the info toast "Presets are coming soon."
 - `history` — "Workout history" (`role="link"`) below the year view opens `/workouts`.
 - `presets-stub-section` — "COMING SOON" in the Presets section shows "Please read. Please be patient. 😠".
-- `year-in-training` — heatmap section titled "Year in Training" renders (showing `"Your consistency map starts with your next session."` for a fresh verify user); the "Training year" combobox selects years from the user's training history.
+- `year-in-training` — heatmap section titled "Year in Training" renders (showing `"Your consistency map starts with your next workout."` for a fresh verify user); the "Training year" combobox selects years from the user's training history.
 
 ## How to get to it (user POV)
 
