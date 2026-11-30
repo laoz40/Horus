@@ -4,7 +4,10 @@ import {
 	DEFAULT_PRESET_SET_COUNT,
 	MAX_PRESET_SET_COUNT,
 	MIN_PRESET_SET_COUNT,
+	type PresetDetail,
 } from "@/features/presets/lib/validatePreset";
+
+export type PresetFormMode = { kind: "create" } | { kind: "edit"; preset: PresetDetail };
 
 export interface PresetExerciseDraft {
 	id: string;
@@ -46,11 +49,32 @@ export function createPresetExerciseDraft(id: string): PresetExerciseDraft {
 	};
 }
 
-export function createInitialPresetFormState(initialCardId: string): PresetFormState {
+export function createInitialPresetFormState(mode: PresetFormMode): PresetFormState {
+	if (mode.kind === "edit") {
+		let exercises = [createPresetExerciseDraft(crypto.randomUUID())];
+
+		if (mode.preset.exercises.length > 0) {
+			exercises = mode.preset.exercises.map((exercise) => ({
+				id: crypto.randomUUID(),
+				name: exercise.name,
+				muscleGroups: [...exercise.muscleGroups],
+				setCount: exercise.setCount,
+			}));
+		}
+
+		return {
+			name: mode.preset.name,
+			icon: mode.preset.icon,
+			exercises,
+			activePickerCardId: null,
+			submission: { kind: "editing" },
+		};
+	}
+
 	return {
 		name: "",
 		icon: null,
-		exercises: [createPresetExerciseDraft(initialCardId)],
+		exercises: [createPresetExerciseDraft(crypto.randomUUID())],
 		activePickerCardId: null,
 		submission: { kind: "editing" },
 	};

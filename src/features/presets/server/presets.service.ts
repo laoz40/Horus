@@ -30,35 +30,47 @@ export const getPresetById = (input: { presetId: string; userId: string }) =>
 		return preset;
 	});
 
+function normalizePresetExercises(exercises: CreatePresetInput["exercises"]) {
+	return exercises.map((exercise) => ({
+		name: exercise.name.trim(),
+		normalizedName: normalizeName(exercise.name),
+		muscleGroups: normalizeMuscleGroups(exercise.muscleGroups),
+		setCount: exercise.setCount,
+	}));
+}
+
+function resolvePresetExercises(
+	userId: string,
+	normalizedExercises: ReturnType<typeof normalizePresetExercises>,
+) {
+	return Effect.gen(function* () {
+		const exerciseIdsByName = yield* ensureExerciseIdsByNormalizedName({
+			userId,
+			exercises: normalizedExercises,
+		});
+
+		return yield* Effect.forEach(normalizedExercises, (exercise) => {
+			const exerciseId = exerciseIdsByName.get(exercise.normalizedName);
+
+			if (exerciseId === undefined) {
+				return Effect.fail(
+					new DatabaseError({ cause: new Error("Exercise was not found after the insert") }),
+				);
+			}
+
+			return Effect.succeed({ exerciseId, setCount: exercise.setCount });
+		});
+	});
+}
+
 export const createPreset = (input: { userId: string; preset: CreatePresetInput }) =>
 	Effect.gen(function* () {
-		const normalizedExercises = input.preset.exercises.map((exercise) => ({
-			name: exercise.name.trim(),
-			normalizedName: normalizeName(exercise.name),
-			muscleGroups: normalizeMuscleGroups(exercise.muscleGroups),
-			setCount: exercise.setCount,
-		}));
+		const normalizedExercises = normalizePresetExercises(input.preset.exercises);
 
 		return yield* withTransaction(
 			Effect.gen(function* () {
 				const presets = yield* PresetsDb;
-
-				const exerciseIdsByName = yield* ensureExerciseIdsByNormalizedName({
-					userId: input.userId,
-					exercises: normalizedExercises,
-				});
-
-				const presetExercises = yield* Effect.forEach(normalizedExercises, (exercise) => {
-					const exerciseId = exerciseIdsByName.get(exercise.normalizedName);
-
-					if (exerciseId === undefined) {
-						return Effect.fail(
-							new DatabaseError({ cause: new Error("Exercise was not found after the insert") }),
-						);
-					}
-
-					return Effect.succeed({ exerciseId, setCount: exercise.setCount });
-				});
+				const presetExercises = yield* resolvePresetExercises(input.userId, normalizedExercises);
 
 				const createdPreset = yield* presets.create({
 					userId: input.userId,
@@ -74,4 +86,52 @@ export const createPreset = (input: { userId: string; preset: CreatePresetInput 
 				return createdPreset;
 			}),
 		);
+	});
+
+export const updatePreset = (input: {
+	userId: string;
+	presetId: string;
+	preset: CreatePresetInput;
+}) =>
+	Effect.gen(function* () {
+		const normalizedExercises = normalizePresetExercises(input.preset.exercises);
+
+		return yield* withTransaction(
+			Effect.gen(function* () {
+				const presets = yield* PresetsDb;
+
+				const updatedPreset = yield* presets.update({
+					presetId: input.presetId,
+					userId: input.userId,
+					name: input.preset.name.trim(),
+					icon: input.preset.icon,
+				});
+
+				if (updatedPreset === null) {
+					return yield* new PresetNotFoundError();
+				}
+
+				const presetExercises = yield* resolvePresetExercises(input.userId, normalizedExercises);
+
+				yield* presets.deleteExercises(updatedPreset.id);
+				yield* presets.insertExercises({
+					presetId: updatedPreset.id,
+					exercises: presetExercises,
+				});
+
+				return updatedPreset;
+			}),
+		);
+	});
+
+export const deletePreset = (input: { presetId: string; userId: string }) =>
+	Effect.gen(function* () {
+		const presets = yield* PresetsDb;
+		const deletedPreset = yield* presets.delete(input);
+
+		if (deletedPreset === null) {
+			return yield* new PresetNotFoundError();
+		}
+
+		return deletedPreset;
 	});

@@ -51,6 +51,16 @@ export class PresetsDb extends Context.Service<
 			name: string;
 			icon: MuscleGroupCategory | null;
 		}) => Effect.Effect<StoredPreset, DatabaseError>;
+		readonly update: (input: {
+			presetId: string;
+			userId: string;
+			name: string;
+			icon: MuscleGroupCategory | null;
+		}) => Effect.Effect<StoredPreset | null, DatabaseError>;
+		readonly delete: (
+			query: typeof presetQuerySchema.Type,
+		) => Effect.Effect<StoredPreset | null, DatabaseError>;
+		readonly deleteExercises: (presetId: string) => Effect.Effect<void, DatabaseError>;
 		readonly insertExercises: (input: {
 			presetId: string;
 			exercises: readonly PresetExerciseWriteRow[];
@@ -137,6 +147,48 @@ export const presetsDb = Layer.effect(
 				});
 
 				return insertPresetQuery(input).pipe(withDatabaseError);
+			},
+			update: (input) => {
+				const updatePresetQuery = SqlSchema.findOneOption({
+					Request: Schema.Struct({
+						...presetQuerySchema.fields,
+						name: Schema.String,
+						icon: Schema.NullOr(presetIconSchema),
+					}),
+					Result: presetRowSchema,
+					execute: (preset) => sql`
+						UPDATE presets
+						SET name = ${preset.name}, icon = ${preset.icon}
+						WHERE id = ${preset.presetId}::uuid AND user_id = ${preset.userId}
+						RETURNING id, name, icon
+					`,
+				});
+
+				return updatePresetQuery(input).pipe(Effect.map(Option.getOrNull), withDatabaseError);
+			},
+			delete: (query) => {
+				const deletePresetQuery = SqlSchema.findOneOption({
+					Request: presetQuerySchema,
+					Result: presetRowSchema,
+					execute: ({ presetId, userId }) => sql`
+						DELETE FROM presets
+						WHERE id = ${presetId}::uuid AND user_id = ${userId}
+						RETURNING id, name, icon
+					`,
+				});
+
+				return deletePresetQuery(query).pipe(Effect.map(Option.getOrNull), withDatabaseError);
+			},
+			deleteExercises: (presetId) => {
+				const deleteExercisesQuery = SqlSchema.void({
+					Request: Schema.String,
+					execute: (id) => sql`
+						DELETE FROM preset_exercises
+						WHERE preset_id = ${id}::uuid
+					`,
+				});
+
+				return deleteExercisesQuery(presetId).pipe(withDatabaseError);
 			},
 			insertExercises: ({ presetId, exercises }) => {
 				if (exercises.length === 0) return Effect.void;

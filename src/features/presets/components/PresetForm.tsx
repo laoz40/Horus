@@ -21,8 +21,12 @@ import {
 } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { MuscleGroupIcon } from "@/features/exercise-picker/components/MuscleGroupIcon";
 import { PresetExercisePickerDialog } from "@/features/presets/components/PresetExercisePickerDialog";
-import { useCreatePresetForm } from "@/features/presets/hooks/useCreatePresetForm";
-import type { PresetExerciseDraft, PresetFormEvent } from "@/features/presets/lib/presetFormState";
+import { usePresetForm } from "@/features/presets/hooks/usePresetForm";
+import type {
+	PresetExerciseDraft,
+	PresetFormEvent,
+	PresetFormMode,
+} from "@/features/presets/lib/presetFormState";
 import {
 	MAX_PRESET_NAME_LENGTH,
 	MAX_PRESET_SET_COUNT,
@@ -30,7 +34,15 @@ import {
 } from "@/features/presets/lib/validatePreset";
 import { cn } from "@/lib/utils";
 
-function PresetTopBar({ isBusy, onSave }: { isBusy: boolean; onSave: () => void }) {
+function PresetTopBar({
+	title,
+	isBusy,
+	onSave,
+}: {
+	title: string;
+	isBusy: boolean;
+	onSave: () => void;
+}) {
 	return (
 		<div className="ios-safe-area-top relative right-1/2 left-1/2 -mr-[50vw] -ml-[50vw] w-screen shrink-0 border-b bg-sidebar dark:bg-sidebar">
 			<div className="mx-auto flex max-w-5xl flex-row items-center justify-between px-4 py-2">
@@ -41,7 +53,7 @@ function PresetTopBar({ isBusy, onSave }: { isBusy: boolean; onSave: () => void 
 						<IconChevronLeft className={backNavIconClassName} />
 					</Link>
 				</BackNavButton>
-				<h1 className="text-base font-semibold">New Preset</h1>
+				<h1 className="text-base font-semibold">{title}</h1>
 				<Button
 					type="button"
 					size="sm"
@@ -224,14 +236,15 @@ function PresetExerciseCard({
 	);
 }
 
-export default function PresetForm() {
-	const { state, isBusy, send } = useCreatePresetForm();
+export default function PresetForm({ mode }: { mode: PresetFormMode }) {
+	const { state, isBusy, send } = usePresetForm(mode);
 
 	const activeCard = state.exercises.find((item) => item.id === state.activePickerCardId);
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<PresetTopBar
+				title={mode.kind === "edit" ? "Edit Preset" : "New Preset"}
 				isBusy={isBusy}
 				onSave={() => send({ event: "SUBMIT" })}
 			/>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { isDefinedError } from "@orpc/client";
+import { isDefinedError, type InferClientErrorUnion } from "@orpc/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
 	createInitialPresetFormState,
 	createPresetExerciseDraft,
 	type PresetFormEvent,
+	type PresetFormMode,
 	type PresetFormState,
 } from "@/features/presets/lib/presetFormState";
 import { CreatePresetInputSchema } from "@/features/presets/lib/validatePreset";
@@ -18,45 +19,62 @@ import { orpc } from "@/lib/orpc/client";
 import { invalidatePresetCache } from "@/lib/orpc/mutationCache";
 import { showErrorToast, showPresetSaveToast } from "@/lib/toastMessages";
 
-export function useCreatePresetForm() {
+type PresetSaveError =
+	| InferClientErrorUnion<(typeof orpc.presets.create)["call"]>
+	| InferClientErrorUnion<(typeof orpc.presets.update)["call"]>;
+
+export function usePresetForm(mode: PresetFormMode) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const saveLocked = useRef(false);
 
-	const [state, setState] = useState<PresetFormState>(() =>
-		createInitialPresetFormState(crypto.randomUUID()),
-	);
+	const [state, setState] = useState<PresetFormState>(() => createInitialPresetFormState(mode));
+
+	async function handleSaveSuccess() {
+		setState((current) => ({ ...current, submission: { kind: "submitted" } }));
+		await invalidatePresetCache(queryClient);
+		router.push("/");
+	}
+
+	function handleSaveError(error: PresetSaveError) {
+		setState((current) => ({ ...current, submission: { kind: "editing" } }));
+
+		if (!isDefinedError(error)) {
+			console.error(error);
+
+			return;
+		}
+
+		switch (error.code) {
+			case "UNAUTHORIZED":
+				router.push("/login");
+
+				return;
+			case "NOT_FOUND":
+				void queryClient.invalidateQueries({ queryKey: orpc.presets.key() });
+
+				return;
+			case "DATABASE_ERROR":
+				return;
+			default: {
+				const exhaustiveError: never = error;
+
+				return exhaustiveError;
+			}
+		}
+	}
 
 	const createPresetMutation = useMutation(
 		orpc.presets.create.mutationOptions({
-			onSuccess: async () => {
-				setState((current) => ({ ...current, submission: { kind: "submitted" } }));
-				await invalidatePresetCache(queryClient);
-				router.push("/");
-			},
-			onError: (error) => {
-				setState((current) => ({ ...current, submission: { kind: "editing" } }));
+			onSuccess: handleSaveSuccess,
+			onError: handleSaveError,
+		}),
+	);
 
-				if (!isDefinedError(error)) {
-					console.error(error);
-
-					return;
-				}
-
-				switch (error.code) {
-					case "UNAUTHORIZED":
-						router.push("/login");
-
-						return;
-					case "DATABASE_ERROR":
-						return;
-					default: {
-						const exhaustiveError: never = error;
-
-						return exhaustiveError;
-					}
-				}
-			},
+	const updatePresetMutation = useMutation(
+		orpc.presets.update.mutationOptions({
+			onSuccess: handleSaveSuccess,
+			onError: handleSaveError,
 		}),
 	);
 
@@ -87,7 +105,13 @@ export function useCreatePresetForm() {
 			submission: { kind: "submitting" },
 		}));
 
-		const request = createPresetMutation.mutateAsync(parsed.data);
+		let request: Promise<{ name: string }>;
+
+		if (mode.kind === "edit") {
+			request = updatePresetMutation.mutateAsync({ ...parsed.data, id: mode.preset.id });
+		} else {
+			request = createPresetMutation.mutateAsync(parsed.data);
+		}
 
 		void request.catch(() => {
 			saveLocked.current = false;

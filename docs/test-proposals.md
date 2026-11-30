@@ -193,3 +193,19 @@
 - Risk: 6/10. A broken Preset start flow blocks the primary fast-start workflow or creates malformed draft Workouts, though existing Workout history remains intact.
 - Gap: No existing E2E tests cover starting a Workout from a Preset or invalid Preset fallback.
 - Level: E2E, creating a Preset, tapping its dashboard tile, modifying and saving the resulting Workout, verifying history and Preset immutability, and navigating to an invalid Preset URL through the real UI.
+
+### Edit and delete presets from the dashboard
+
+- Behavior: Opening a Preset's action drawer from the dashboard tile menu button or via long-press (without triggering tap-to-start navigation) lets the user edit or delete the Preset. Editing pre-populates the Preset's name, optional Muscle Group icon, and Exercises with Set counts, saves updates back to the dashboard, and survives reload. Deleting requires confirmation, removes the Preset from the dashboard without affecting previously logged Workouts, and shows a toast.
+- Regression: Broken `presets.update` or `presets.delete` persistence, long-press navigating instead of opening the drawer, stale dashboard or detail cache after editing or deleting, or deleting a Preset unexpectedly affecting Workout history.
+- Risk: 6/10. Users cannot maintain or remove their Presets, or long-press starts an unintended Workout, though saved Workout history remains intact.
+- Gap: No existing E2E tests cover editing or deleting Presets or Preset tile actions.
+- Level: E2E, creating a Preset, opening actions via menu button and long-press, editing and verifying persistence across reload, and deleting through confirmation on the dashboard.
+
+### Exercise merge preserves preset exercises
+
+- Behavior: Merging a source Exercise referenced by a Preset into a target Exercise in Exercise Library settings keeps the Preset's Exercise entry reassigned to the target Exercise with its original position and Set count, rather than dropping it when the source Exercise is deleted.
+- Regression: Missing `preset_exercises` reassignment inside the Exercise merge transaction causes the foreign-key cascade on source Exercise deletion to silently remove the Exercise from affected Presets.
+- Risk: 7/10. Merging Exercises silently removes Exercises from saved Presets, causing data loss in saved Presets.
+- Gap: Existing E2E tests do not exercise merging Exercises or checking Preset contents after a merge.
+- Level: E2E, creating two Exercises and a Preset referencing the source Exercise, merging them in Exercise Library settings, and verifying the Preset's Exercises in `/presets/[id]/edit` or when starting a Workout from the Preset.

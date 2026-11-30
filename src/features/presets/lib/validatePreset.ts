@@ -52,6 +52,10 @@ export const CreatePresetInputSchema = z
 	})
 	.strict();
 
+export const UpdatePresetInputSchema = CreatePresetInputSchema.extend({
+	id: z.uuid(),
+}).strict();
+
 export const PresetListItemSchema = z
 	.object({
 		id: z.uuid(),

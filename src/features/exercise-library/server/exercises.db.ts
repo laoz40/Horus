@@ -58,6 +58,10 @@ export class ExerciseDb extends Context.Service<
 			sourceId: string;
 			targetId: string;
 		}) => Effect.Effect<void, DatabaseError>;
+		readonly movePresetExercises: (input: {
+			sourceId: string;
+			targetId: string;
+		}) => Effect.Effect<void, DatabaseError>;
 		readonly findUserExerciseIdByNormalizedName: (query: {
 			userId: string;
 			normalizedName: string;
@@ -228,6 +232,17 @@ export const exerciseDb = Layer.effect(
 				});
 
 				return moveWorkoutExercisesQuery({ sourceId, targetId }).pipe(withDatabaseError);
+			},
+			movePresetExercises: ({ sourceId, targetId }) => {
+				const movePresetExercisesQuery = SqlSchema.void({
+					Request: Schema.Struct({ sourceId: Schema.String, targetId: Schema.String }),
+					execute: (input) => sql`
+						UPDATE preset_exercises SET exercise_id = ${input.targetId}::uuid
+						WHERE exercise_id = ${input.sourceId}::uuid
+					`,
+				});
+
+				return movePresetExercisesQuery({ sourceId, targetId }).pipe(withDatabaseError);
 			},
 			findUserExerciseIdByNormalizedName: (query) => {
 				const findExerciseId = SqlSchema.findOneOption({

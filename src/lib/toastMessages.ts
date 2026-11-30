@@ -119,11 +119,22 @@ export const showPresetSaveToast = (promise: Promise<{ name: string }>) => {
 					return "Couldn't access the database. Please try again.";
 				case "UNAUTHORIZED":
 					return "You must be signed in to save presets.";
+				case "NOT_FOUND":
+					return "Couldn't find preset.";
 				default:
 					return "Failed to save preset.";
 			}
 		},
 		position: toastPosition,
+		action: dismissAction,
+		actionButtonStyle,
+	});
+};
+
+export const showPresetDeletedToast = (presetName: string) => {
+	toast.info(`Deleted ${presetName}`, {
+		position: toastPosition,
+		style: topMargin,
 		action: dismissAction,
 		actionButtonStyle,
 	});
