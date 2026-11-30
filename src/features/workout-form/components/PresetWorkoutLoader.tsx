@@ -41,7 +41,14 @@ function getPresetLoadFallbackMessage(
 
 function PresetFallbackWorkout({ presetId, message }: { presetId: string; message: string }) {
 	const [notifyRef] = useState(() => (element: HTMLDivElement | null) => {
-		if (element) showPresetUnavailableToast(presetId, message);
+		if (!element) return;
+
+		// Defer one frame so Sonner's Toaster subscribes before this toast fires on direct loads.
+		const frameId = requestAnimationFrame(() => {
+			showPresetUnavailableToast(presetId, message);
+		});
+
+		return () => cancelAnimationFrame(frameId);
 	});
 
 	return (

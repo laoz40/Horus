@@ -147,34 +147,12 @@ export const showInfoToast = (message: string) => {
 	});
 };
 
-let isToasterReady = false;
-
-const pendingToasts: Array<() => void> = [];
-
-export const notifyToasterReady = () => {
-	isToasterReady = true;
-
-	while (pendingToasts.length > 0) {
-		pendingToasts.shift()?.();
-	}
-};
-
 export const showPresetUnavailableToast = (presetId: string, message: string) => {
-	const showToast = () => {
-		toast.info(message, {
-			id: `preset-unavailable-${presetId}`,
-			position: toastPosition,
-			style: topMargin,
-			action: dismissAction,
-			actionButtonStyle,
-		});
-	};
-
-	if (isToasterReady) {
-		showToast();
-
-		return;
-	}
-
-	pendingToasts.push(showToast);
+	toast.info(message, {
+		id: `preset-unavailable-${presetId}`,
+		position: toastPosition,
+		style: topMargin,
+		action: dismissAction,
+		actionButtonStyle,
+	});
 };
