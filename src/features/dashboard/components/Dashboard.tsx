@@ -3,13 +3,40 @@
 import type { ReactNode } from "react";
 import DashboardHeader from "@/features/dashboard/components/DashboardHeader";
 import DashboardDesktopNotice from "@/features/dashboard/components/DashboardDesktopNotice";
-import DashboardPresetsSection from "@/features/dashboard/components/DashboardPresetsSection";
+import { DashboardPresetsPlaceholder } from "@/features/dashboard/components/DashboardPresetsSection";
+import { DashboardYearInTrainingPlaceholder } from "@/features/dashboard/components/DashboardYearInTrainingSection";
 import { Button } from "@/components/ui/button";
 import { IconClock } from "@tabler/icons-react";
 import Link from "next/link";
-import ErrorBoundary from "@/components/ErrorBoundary";
 import { useDashboardSession } from "@/features/dashboard/hooks/useDashboardSession";
 import SignUpDialog from "@/features/auth/components/SignUpDialog";
+
+export function WorkoutHistoryButton() {
+	return (
+		<div className="px-4">
+			<Button
+				asChild
+				variant="outline"
+				size="lg"
+				className="w-full">
+				<Link href="/workouts">
+					<IconClock data-icon="inline-start" />
+					Workout history
+				</Link>
+			</Button>
+		</div>
+	);
+}
+
+export function DashboardPlaceholder({ kind }: { kind: "loading" | "error" }) {
+	return (
+		<>
+			<DashboardYearInTrainingPlaceholder kind={kind} />
+			<WorkoutHistoryButton />
+			<DashboardPresetsPlaceholder kind={kind} />
+		</>
+	);
+}
 
 export default function Dashboard({ children }: { children: ReactNode }) {
 	const session = useDashboardSession();
@@ -23,21 +50,6 @@ export default function Dashboard({ children }: { children: ReactNode }) {
 				<DashboardDesktopNotice />
 			</div>
 			{children}
-			<div className="px-4">
-				<Button
-					asChild
-					variant="outline"
-					size="lg"
-					className="w-full">
-					<Link href="/workouts">
-						<IconClock data-icon="inline-start" />
-						Workout history
-					</Link>
-				</Button>
-			</div>
-			<ErrorBoundary>
-				<DashboardPresetsSection />
-			</ErrorBoundary>
 		</div>
 	);
 }

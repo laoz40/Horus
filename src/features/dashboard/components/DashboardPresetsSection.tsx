@@ -10,6 +10,8 @@ import {
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import Section from "@/components/Section";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,7 +26,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useDashboardSession } from "@/features/dashboard/hooks/useDashboardSession";
+import { useDashboardUserId } from "@/features/dashboard/hooks/useDashboardSession";
 import { MuscleGroupIcon } from "@/features/exercise-picker/components/MuscleGroupIcon";
 import { DeletePresetDialog } from "@/features/presets/components/DeletePresetDialog";
 import { usePresetActions } from "@/features/presets/hooks/usePresetActions";
@@ -32,7 +34,6 @@ import type { PresetListItem } from "@/features/presets/lib/validatePreset";
 import { orpc } from "@/lib/orpc/client";
 
 type PresetsGridState =
-	| { kind: "idle" }
 	| { kind: "loading" }
 	| { kind: "error" }
 	| { kind: "ready"; presets: PresetListItem[] };
@@ -146,6 +147,26 @@ function PresetsEmptyState() {
 	);
 }
 
+function PresetsLoadingBody() {
+	return (
+		<div className="flex min-h-20 items-center justify-center gap-2 rounded-lg border bg-card p-3 text-sm text-muted-foreground shadow-sm">
+			<IconLoader2
+				className="size-4 animate-spin"
+				aria-hidden="true"
+			/>
+			<span>Loading presets</span>
+		</div>
+	);
+}
+
+function PresetsErrorBody() {
+	return (
+		<div className="rounded-lg border bg-card p-3 text-center text-sm text-destructive shadow-sm">
+			Failed to load presets.
+		</div>
+	);
+}
+
 function PresetsGridBody({
 	state,
 	onRequestDelete,
@@ -154,24 +175,10 @@ function PresetsGridBody({
 	onRequestDelete: (preset: PresetListItem) => void;
 }) {
 	switch (state.kind) {
-		case "idle":
-			return <PresetsEmptyState />;
 		case "loading":
-			return (
-				<div className="flex min-h-20 items-center justify-center gap-2 rounded-lg border bg-card p-3 text-sm text-muted-foreground shadow-sm">
-					<IconLoader2
-						className="size-4 animate-spin"
-						aria-hidden="true"
-					/>
-					<span>Loading presets</span>
-				</div>
-			);
+			return <PresetsLoadingBody />;
 		case "error":
-			return (
-				<div className="rounded-lg border bg-card p-3 text-center text-sm text-destructive shadow-sm">
-					Failed to load presets.
-				</div>
-			);
+			return <PresetsErrorBody />;
 		case "ready":
 			if (state.presets.length === 0) return <PresetsEmptyState />;
 
@@ -194,34 +201,7 @@ function PresetsGridBody({
 	}
 }
 
-export default function DashboardPresetsSection() {
-	const session = useDashboardSession();
-	const isAuthenticated = session.kind === "authenticated";
-	const userId = isAuthenticated ? session.user.id : undefined;
-	const actions = usePresetActions();
-
-	const {
-		data: presets = [],
-		isPending,
-		isError,
-	} = useQuery(
-		orpc.presets.list.queryOptions({
-			input: { userId },
-			enabled: isAuthenticated,
-			staleTime: 30_000,
-		}),
-	);
-
-	let state: PresetsGridState = { kind: "idle" };
-
-	if (isAuthenticated && isPending) {
-		state = { kind: "loading" };
-	} else if (isAuthenticated && isError) {
-		state = { kind: "error" };
-	} else if (isAuthenticated) {
-		state = { kind: "ready", presets };
-	}
-
+function PresetsSectionShell({ children }: { children: ReactNode }) {
 	return (
 		<Section
 			header="Presets"
@@ -238,6 +218,56 @@ export default function DashboardPresetsSection() {
 					</Link>
 				</Button>
 			}>
+			{children}
+		</Section>
+	);
+}
+
+export function DashboardPresetsPlaceholder({ kind }: { kind: "loading" | "error" }) {
+	return (
+		<PresetsSectionShell>
+			{kind === "loading" && <PresetsLoadingBody />}
+			{kind === "error" && <PresetsErrorBody />}
+		</PresetsSectionShell>
+	);
+}
+
+export default function DashboardPresetsSection({ userId }: { userId: string | null }) {
+	return (
+		<ErrorBoundary>
+			<DashboardPresetsContent serverUserId={userId} />
+		</ErrorBoundary>
+	);
+}
+
+function DashboardPresetsContent({ serverUserId }: { serverUserId: string | null }) {
+	const { userId, isSignedIn, isAuthenticated } = useDashboardUserId(serverUserId);
+	const actions = usePresetActions();
+
+	const {
+		data: presets = [],
+		isPending,
+		isError,
+	} = useQuery(
+		orpc.presets.list.queryOptions({
+			input: { userId: userId ?? undefined },
+			enabled: isAuthenticated,
+			staleTime: 30_000,
+		}),
+	);
+
+	let state: PresetsGridState = { kind: "ready", presets: [] };
+
+	if (isSignedIn && isPending) {
+		state = { kind: "loading" };
+	} else if (isSignedIn && isError) {
+		state = { kind: "error" };
+	} else if (isSignedIn) {
+		state = { kind: "ready", presets };
+	}
+
+	return (
+		<PresetsSectionShell>
 			<PresetsGridBody
 				state={state}
 				onRequestDelete={(preset) => actions.send({ event: "REQUEST_DELETE", preset })}
@@ -246,6 +276,6 @@ export default function DashboardPresetsSection() {
 				state={actions.state}
 				send={actions.send}
 			/>
-		</Section>
+		</PresetsSectionShell>
 	);
 }

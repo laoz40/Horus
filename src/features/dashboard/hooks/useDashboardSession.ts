@@ -1,3 +1,4 @@
+import { Match } from "effect";
 import { authClient } from "@/lib/auth-client";
 
 export type DashboardSession =
@@ -17,4 +18,21 @@ export function useDashboardSession(): DashboardSession {
 	if (error && error.status !== 401) return { kind: "unavailable" };
 
 	return { kind: "unauthenticated" };
+}
+
+export function useDashboardUserId(serverUserId: string | null) {
+	const session = useDashboardSession();
+
+	// Render server data immediately, but follow subsequent client session changes.
+	const userId = Match.value(session).pipe(
+		Match.when({ kind: "authenticated" }, ({ user }) => user.id),
+		Match.when({ kind: "unauthenticated" }, () => null),
+		Match.orElse(() => serverUserId),
+	);
+
+	return {
+		userId,
+		isSignedIn: userId !== null,
+		isAuthenticated: session.kind === "authenticated",
+	};
 }

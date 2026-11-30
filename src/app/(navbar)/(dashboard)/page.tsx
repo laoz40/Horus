@@ -1,13 +1,12 @@
 import { Suspense } from "react";
-import Dashboard from "@/features/dashboard/components/Dashboard";
-import DashboardYearInTraining from "@/features/dashboard/components/DashboardYearInTraining";
-import { DashboardYearInTrainingPlaceholder } from "@/features/dashboard/components/DashboardYearInTrainingSection";
+import Dashboard, { DashboardPlaceholder } from "@/features/dashboard/components/Dashboard";
+import DashboardData from "@/features/dashboard/components/DashboardData";
 
 export default function DashboardPage() {
 	return (
 		<Dashboard>
-			<Suspense fallback={<DashboardYearInTrainingPlaceholder kind="loading" />}>
-				<DashboardYearInTraining />
+			<Suspense fallback={<DashboardPlaceholder kind="loading" />}>
+				<DashboardData />
 			</Suspense>
 		</Dashboard>
 	);
