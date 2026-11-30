@@ -34,7 +34,6 @@ function PickerBody({
 			className="flex min-h-0 flex-1 flex-col gap-3">
 			<ExerciseNameInputDropdown
 				picker={picker}
-				placeholder="Enter exercise"
 				portalContainer={portalContainerRef}
 				onCreateCustom={(name) => onSelect({ name, muscleGroups: [] })}
 			/>
@@ -57,6 +56,11 @@ export function PresetExercisePickerDialog({
 			}}>
 			<DialogContent
 				aria-describedby={undefined}
+				onOpenAutoFocus={(event) => {
+					event.preventDefault();
+
+					if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+				}}
 				className="flex h-4/5 max-h-dvh flex-col overflow-hidden sm:max-w-lg">
 				<DialogHeader className="shrink-0">
 					<DialogTitle>Select Exercise</DialogTitle>

@@ -41,7 +41,7 @@ interface ExerciseNameInputDropdownProps {
 
 export function ExerciseNameInputDropdown({
 	picker,
-	placeholder = "Search an exercise...",
+	placeholder = "Enter an exercise...",
 	portalContainer,
 	onCreateCustom,
 }: ExerciseNameInputDropdownProps) {
