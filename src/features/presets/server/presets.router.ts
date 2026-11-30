@@ -4,11 +4,16 @@ import { Effect, Layer } from "effect";
 import { z } from "zod";
 import {
 	CreatePresetInputSchema,
+	PresetDetailSchema,
 	PresetListItemSchema,
 	PresetListOutputSchema,
 } from "@/features/presets/lib/validatePreset";
 import { presetsDb } from "@/features/presets/server/presets.db";
-import { createPreset, listPresets } from "@/features/presets/server/presets.service";
+import {
+	createPreset,
+	getPresetById,
+	listPresets,
+} from "@/features/presets/server/presets.service";
 import { workoutExerciseDb } from "@/features/workout-form/server/workout-exercises.db";
 import { sqlClient } from "@/lib/db/sql";
 import { databaseError, logDatabaseError, protectedProcedure } from "@/server/procedures";
@@ -38,6 +43,28 @@ export const presetsRouter = {
 				),
 			);
 		}),
+	getById: protectedProcedure
+		.errors({
+			...databaseError,
+			NOT_FOUND: {
+				message: "The requested preset was not found",
+			},
+		})
+		.input(z.object({ id: z.uuid() }).strict())
+		.output(PresetDetailSchema)
+		.handler(({ input, context, errors }) =>
+			Effect.runPromise(
+				getPresetById({ presetId: input.id, userId: context.userId }).pipe(
+					Effect.provide(database),
+					Effect.catchTags({
+						NOT_FOUND: () => Effect.fail(errors.NOT_FOUND()),
+						DatabaseError: (error) =>
+							logDatabaseError("Failed to load preset", error.cause, errors.DATABASE_ERROR()),
+					}),
+					Effect.annotateLogs(context.logAnnotations),
+				),
+			),
+		),
 	create: protectedProcedure
 		.errors(databaseError)
 		.input(CreatePresetInputSchema)

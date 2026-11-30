@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import {
 	MUSCLE_GROUP_CATEGORIES,
@@ -10,13 +10,29 @@ import { DatabaseError, withDatabaseError } from "@/lib/db/database";
 
 const presetIconSchema = Schema.Literals(MUSCLE_GROUP_CATEGORIES);
 
+const presetQuerySchema = Schema.Struct({
+	presetId: Schema.String,
+	userId: Schema.String,
+});
+
 const presetRowSchema = Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	icon: Schema.NullOr(presetIconSchema),
 });
 
+const presetExerciseRowSchema = Schema.Struct({
+	exerciseId: Schema.String,
+	name: Schema.String,
+	muscleGroups: Schema.mutable(Schema.Array(Schema.String)),
+	setCount: Schema.Int,
+});
+
 type StoredPreset = typeof presetRowSchema.Type;
+
+type StoredPresetDetail = StoredPreset & {
+	exercises: Array<typeof presetExerciseRowSchema.Type>;
+};
 
 type PresetExerciseWriteRow = {
 	exerciseId: string;
@@ -27,6 +43,9 @@ export class PresetsDb extends Context.Service<
 	PresetsDb,
 	{
 		readonly list: (userId: string) => Effect.Effect<StoredPreset[], DatabaseError>;
+		readonly getById: (
+			query: typeof presetQuerySchema.Type,
+		) => Effect.Effect<StoredPresetDetail | null, DatabaseError>;
 		readonly create: (input: {
 			userId: string;
 			name: string;
@@ -59,6 +78,49 @@ export const presetsDb = Layer.effect(
 
 				return listPresetsQuery(userId).pipe(withDatabaseError);
 			},
+			getById: (query) =>
+				Effect.gen(function* () {
+					const findPresetQuery = SqlSchema.findOneOption({
+						Request: presetQuerySchema,
+						Result: presetRowSchema,
+						execute: ({ presetId, userId }) => sql`
+							SELECT id, name, icon
+							FROM presets
+							WHERE id = ${presetId}::uuid AND user_id = ${userId}
+							LIMIT 1
+						`,
+					});
+
+					const preset = Option.getOrNull(yield* findPresetQuery(query));
+
+					if (preset === null) return null;
+
+					const findExercisesQuery = SqlSchema.findAll({
+						Request: Schema.String,
+						Result: presetExerciseRowSchema,
+						execute: (presetId) => sql`
+							SELECT
+								e.id AS "exerciseId",
+								e.name,
+								coalesce(
+									array_agg(mg.name ORDER BY mg.name) FILTER (WHERE mg.name IS NOT NULL),
+									array[]::text[]
+								) AS "muscleGroups",
+								pe.set_count AS "setCount"
+							FROM preset_exercises pe
+							JOIN exercises e ON e.id = pe.exercise_id
+							LEFT JOIN exercise_muscle_groups emg ON emg.exercise_id = e.id
+							LEFT JOIN muscle_groups mg ON mg.id = emg.muscle_group_id
+							WHERE pe.preset_id = ${presetId}::uuid
+							GROUP BY pe.id, e.id
+							ORDER BY pe.position ASC
+						`,
+					});
+
+					const exercises = yield* findExercisesQuery(preset.id);
+
+					return { ...preset, exercises };
+				}).pipe(withDatabaseError),
 			create: (input) => {
 				const insertPresetQuery = SqlSchema.findOne({
 					Request: Schema.Struct({

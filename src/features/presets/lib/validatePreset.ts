@@ -62,6 +62,21 @@ export const PresetListItemSchema = z
 
 export const PresetListOutputSchema = z.array(PresetListItemSchema);
 
+const PresetExerciseDetailSchema = z
+	.object({
+		exerciseId: z.uuid(),
+		name: z.string(),
+		muscleGroups: z.array(z.string()),
+		setCount: z.number().int().min(MIN_PRESET_SET_COUNT).max(MAX_PRESET_SET_COUNT),
+	})
+	.strict();
+
+export const PresetDetailSchema = PresetListItemSchema.extend({
+	exercises: z.array(PresetExerciseDetailSchema),
+}).strict();
+
 export type CreatePresetInput = z.infer<typeof CreatePresetInputSchema>;
 
 export type PresetListItem = z.infer<typeof PresetListItemSchema>;
+
+export type PresetDetail = z.infer<typeof PresetDetailSchema>;

@@ -25,7 +25,7 @@ import RecentSetsDialog from "@/features/workout-form/components/RecentSetsDialo
 import RestTimerButton from "@/features/workout-form/components/RestTimerButton";
 
 export type WorkoutFormMode =
-	| { kind: "create" }
+	| { kind: "create"; initialData?: Workout }
 	| { kind: "edit"; workoutId: string; initialData: Workout };
 
 interface WorkoutFormProps {

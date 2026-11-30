@@ -20,7 +20,9 @@ function PresetTile({ preset }: { preset: PresetListItem }) {
 	const fallbackLetter = Array.from(preset.name.trim())[0]?.toUpperCase() ?? "";
 
 	return (
-		<div className="flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border bg-card px-3 py-3 text-center text-card-foreground shadow-sm">
+		<Link
+			href={`/workouts/new?preset=${encodeURIComponent(preset.id)}`}
+			className="flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border bg-card px-3 py-3 text-center text-card-foreground shadow-sm transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:bg-accent">
 			{preset.icon !== null && (
 				<MuscleGroupIcon
 					category={preset.icon}
@@ -35,7 +37,7 @@ function PresetTile({ preset }: { preset: PresetListItem }) {
 				</span>
 			)}
 			<span className="line-clamp-2 w-full text-sm font-semibold break-words">{preset.name}</span>
-		</div>
+		</Link>
 	);
 }
 

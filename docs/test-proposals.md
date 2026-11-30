@@ -185,3 +185,11 @@
 - Risk: 6/10. Users lose newly created presets or see stale tiles on the dashboard after saving.
 - Gap: No existing E2E tests cover presets creation or dashboard preset rendering.
 - Level: E2E, exercising the full `/presets/new` form, dashboard read-back, reload persistence, and Exercise Library check through the UI.
+
+### Start a workout from a preset
+
+- Behavior: Tapping a Preset tile on the dashboard opens `/workouts/new?preset=<id>` pre-filled with the Preset's name, ordered Exercises, and blank Sets matching each Exercise's configured Set count. Modifying Exercises or Sets and saving creates a normal Workout in history without mutating the Preset. Opening `/workouts/new?preset=<invalid-or-missing>` falls back to a blank Workout with a concise toast notice, and a Preset whose Exercises were deleted from the Exercise Library keeps its name with a single blank Exercise.
+- Regression: Broken `presets.getById` loading or ordering, non-blank pre-filled Sets, saving a Workout mutating the Preset, unhandled 0-Exercise Presets, or crashing instead of falling back on invalid or missing Preset IDs.
+- Risk: 6/10. A broken Preset start flow blocks the primary fast-start workflow or creates malformed draft Workouts, though existing Workout history remains intact.
+- Gap: No existing E2E tests cover starting a Workout from a Preset or invalid Preset fallback.
+- Level: E2E, creating a Preset, tapping its dashboard tile, modifying and saving the resulting Workout, verifying history and Preset immutability, and navigating to an invalid Preset URL through the real UI.

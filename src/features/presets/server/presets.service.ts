@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Effect } from "effect";
+import { Data, Effect } from "effect";
 import { normalizeMuscleGroups } from "@/features/exercise-library/lib/normalizeMuscleGroups";
 import type { CreatePresetInput } from "@/features/presets/lib/validatePreset";
 import { PresetsDb } from "@/features/presets/server/presets.db";
@@ -9,11 +9,25 @@ import { DatabaseError } from "@/lib/db/database";
 import { withTransaction } from "@/lib/db/sql";
 import { normalizeName } from "@/lib/normalizeName";
 
+class PresetNotFoundError extends Data.TaggedError("NOT_FOUND") {}
+
 export const listPresets = (userId: string) =>
 	Effect.gen(function* () {
 		const presets = yield* PresetsDb;
 
 		return yield* presets.list(userId);
+	});
+
+export const getPresetById = (input: { presetId: string; userId: string }) =>
+	Effect.gen(function* () {
+		const presets = yield* PresetsDb;
+		const preset = yield* presets.getById(input);
+
+		if (preset === null) {
+			return yield* new PresetNotFoundError();
+		}
+
+		return preset;
 	});
 
 export const createPreset = (input: { userId: string; preset: CreatePresetInput }) =>

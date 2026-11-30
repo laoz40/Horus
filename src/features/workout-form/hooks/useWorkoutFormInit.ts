@@ -18,7 +18,7 @@ const workoutResolver: Resolver<Workout> = (values, context, options) =>
 	baseResolver(stripEmptyWorkoutEntries(values), context, options);
 
 export const useWorkoutFormInit = ({ mode }: UseWorkoutFormInitProps) => {
-	const startingWorkout = mode.kind === "edit" ? mode.initialData : undefined;
+	const startingWorkout = mode.initialData;
 	const initialDurationSeconds = startingWorkout?.durationSeconds ?? 0;
 	const [startedAtMs] = useState(() => Date.now() - Math.max(0, initialDurationSeconds) * 1000);
 
