@@ -1,10 +1,9 @@
-import Dashboard from "@/features/dashboard/components/Dashboard";
-import { DashboardYearInTrainingPlaceholder } from "@/features/dashboard/components/DashboardYearInTrainingSection";
+import Dashboard, { DashboardPlaceholder } from "@/features/dashboard/components/Dashboard";
 
 export default function DashboardLoading() {
 	return (
 		<Dashboard>
-			<DashboardYearInTrainingPlaceholder kind="loading" />
+			<DashboardPlaceholder kind="loading" />
 		</Dashboard>
 	);
 }

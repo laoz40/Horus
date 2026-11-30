@@ -4,11 +4,10 @@ import CalendarHeatmap from "react-calendar-heatmap";
 import { useQuery } from "@tanstack/react-query";
 import { IconLoader2 } from "@tabler/icons-react";
 import { useState } from "react";
-import { Match } from "effect";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import TrainingYearSelector from "@/features/dashboard/components/TrainingYearSelector";
 import { orpc } from "@/lib/orpc/client";
-import { useDashboardSession } from "@/features/dashboard/hooks/useDashboardSession";
+import { useDashboardUserId } from "@/features/dashboard/hooks/useDashboardSession";
 
 type HeatmapValue = {
 	date: string;
@@ -40,21 +39,12 @@ function DashboardYearInTraining({
 	currentYear,
 }: DashboardYearInTrainingSectionProps) {
 	const [year, setSelectedYear] = useState(currentYear);
-	const session = useDashboardSession();
-
-	// Render server data immediately, but follow subsequent client session changes.
-	const userId = Match.value(session).pipe(
-		Match.when({ kind: "authenticated" }, ({ user }) => user.id),
-		Match.when({ kind: "unauthenticated" }, () => null),
-		Match.orElse(() => serverUserId),
-	);
-
-	const isSignedIn = userId !== null;
+	const { userId, isSignedIn, isAuthenticated } = useDashboardUserId(serverUserId);
 
 	const trainingYearRangeQuery = useQuery(
 		orpc.dashboard.trainingYearRange.queryOptions({
 			input: { userId: userId ?? undefined },
-			enabled: session.kind === "authenticated",
+			enabled: isAuthenticated,
 			staleTime: 30_000,
 		}),
 	);
@@ -66,7 +56,7 @@ function DashboardYearInTraining({
 	} = useQuery(
 		orpc.dashboard.yearInTraining.queryOptions({
 			input: { year, userId: userId ?? undefined },
-			enabled: session.kind === "authenticated",
+			enabled: isAuthenticated,
 			staleTime: 30_000,
 		}),
 	);
