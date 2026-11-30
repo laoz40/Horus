@@ -50,38 +50,34 @@ function PresetTile({
 	return (
 		<div className="relative min-w-0">
 			<ContextMenu>
-				<ContextMenuTrigger asChild>
-					<Link
-						href={`/workouts/new?preset=${encodeURIComponent(preset.id)}`}
-						className="flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border bg-card px-3 py-3 text-center text-card-foreground shadow-sm transition-colors select-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:bg-accent">
-						{preset.icon !== null && (
-							<MuscleGroupIcon
-								category={preset.icon}
-								className="size-8 shrink-0 text-primary"
-							/>
-						)}
-						{preset.icon === null && (
-							<span
-								aria-hidden="true"
-								className="flex size-8 shrink-0 items-center justify-center text-2xl leading-none font-bold text-primary">
-								{fallbackLetter}
-							</span>
-						)}
-						<span className="line-clamp-2 w-full text-sm font-semibold break-words">
-							{preset.name}
+				<ContextMenuTrigger
+					render={<Link href={`/workouts/new?preset=${encodeURIComponent(preset.id)}`} />}
+					className="flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-lg border bg-card px-3 py-3 text-center text-card-foreground shadow-sm transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:bg-accent">
+					{preset.icon !== null && (
+						<MuscleGroupIcon
+							category={preset.icon}
+							className="size-8 shrink-0 text-primary"
+						/>
+					)}
+					{preset.icon === null && (
+						<span
+							aria-hidden="true"
+							className="flex size-8 shrink-0 items-center justify-center text-2xl leading-none font-bold text-primary">
+							{fallbackLetter}
 						</span>
-					</Link>
+					)}
+					<span className="line-clamp-2 w-full text-sm font-semibold break-words">
+						{preset.name}
+					</span>
 				</ContextMenuTrigger>
 				<ContextMenuContent>
-					<ContextMenuItem asChild>
-						<Link href={editHref}>
-							<IconEdit />
-							Edit
-						</Link>
+					<ContextMenuItem render={<Link href={editHref} />}>
+						<IconEdit />
+						Edit
 					</ContextMenuItem>
 					<ContextMenuItem
 						variant="destructive"
-						onSelect={() => onRequestDelete(preset)}>
+						onClick={() => onRequestDelete(preset)}>
 						<IconTrash />
 						Delete
 					</ContextMenuItem>
