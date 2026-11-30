@@ -177,3 +177,35 @@
 - Risk: 7/10. Users may believe workout changes were saved when the database still contains the previous values.
 - Gap: `tests/workout-history.spec.ts` covers successful edits, but does not delay or fail the update request to assert optimistic history and rollback. The existing failed-create proposal covers the separate create flow.
 - Level: E2E, extending the edit journey with a delayed failed update response and visible history assertions.
+
+### Create and view presets on the dashboard
+
+- Behavior: From the dashboard, open Create a Preset, enter a preset name, optionally toggle a muscle group icon, add exercises by picking from the muscle group browser and by creating a new exercise, adjust set counts, and save. The user returns to the dashboard where the new preset appears in oldest-first order in the 2-column grid with its icon (when selected) and survives reload. Newly created exercises also appear in the Exercise Library.
+- Regression: Broken preset persistence, missing `preset_exercises` writes, dropped custom exercise creation in the Exercise Library, stale dashboard preset cache after navigation, or incorrect ordering.
+- Risk: 6/10. Users lose newly created presets or see stale tiles on the dashboard after saving.
+- Gap: No existing E2E tests cover presets creation or dashboard preset rendering.
+- Level: E2E, exercising the full `/presets/new` form, dashboard read-back, reload persistence, and Exercise Library check through the UI.
+
+### Start a workout from a preset
+
+- Behavior: Tapping a Preset tile on the dashboard opens `/workouts/new?preset=<id>` pre-filled with the Preset's name, ordered Exercises, and blank Sets matching each Exercise's configured Set count. Modifying Exercises or Sets and saving creates a normal Workout in history without mutating the Preset. Opening `/workouts/new?preset=<invalid-or-missing>` falls back to a blank Workout with a concise toast notice, and a Preset whose Exercises were deleted from the Exercise Library keeps its name with a single blank Exercise.
+- Regression: Broken `presets.getById` loading or ordering, non-blank pre-filled Sets, saving a Workout mutating the Preset, unhandled 0-Exercise Presets, or crashing instead of falling back on invalid or missing Preset IDs.
+- Risk: 6/10. A broken Preset start flow blocks the primary fast-start workflow or creates malformed draft Workouts, though existing Workout history remains intact.
+- Gap: No existing E2E tests cover starting a Workout from a Preset or invalid Preset fallback.
+- Level: E2E, creating a Preset, tapping its dashboard tile, modifying and saving the resulting Workout, verifying history and Preset immutability, and navigating to an invalid Preset URL through the real UI.
+
+### Edit and delete presets from the dashboard
+
+- Behavior: Opening a Preset's action drawer from the dashboard tile menu button or via long-press (without triggering tap-to-start navigation) lets the user edit or delete the Preset. Editing pre-populates the Preset's name, optional Muscle Group icon, and Exercises with Set counts, saves updates back to the dashboard, and survives reload. Deleting requires confirmation, removes the Preset from the dashboard without affecting previously logged Workouts, and shows a toast.
+- Regression: Broken `presets.update` or `presets.delete` persistence, long-press navigating instead of opening the drawer, stale dashboard or detail cache after editing or deleting, or deleting a Preset unexpectedly affecting Workout history.
+- Risk: 6/10. Users cannot maintain or remove their Presets, or long-press starts an unintended Workout, though saved Workout history remains intact.
+- Gap: No existing E2E tests cover editing or deleting Presets or Preset tile actions.
+- Level: E2E, creating a Preset, opening actions via menu button and long-press, editing and verifying persistence across reload, and deleting through confirmation on the dashboard.
+
+### Exercise merge preserves preset exercises
+
+- Behavior: Merging a source Exercise referenced by a Preset into a target Exercise in Exercise Library settings keeps the Preset's Exercise entry reassigned to the target Exercise with its original position and Set count, rather than dropping it when the source Exercise is deleted.
+- Regression: Missing `preset_exercises` reassignment inside the Exercise merge transaction causes the foreign-key cascade on source Exercise deletion to silently remove the Exercise from affected Presets.
+- Risk: 7/10. Merging Exercises silently removes Exercises from saved Presets, causing data loss in saved Presets.
+- Gap: Existing E2E tests do not exercise merging Exercises or checking Preset contents after a merge.
+- Level: E2E, creating two Exercises and a Preset referencing the source Exercise, merging them in Exercise Library settings, and verifying the Preset's Exercises in `/presets/[id]/edit` or when starting a Workout from the Preset.

@@ -224,6 +224,7 @@ export const mergeUserExercises = (userId: string, input: MergeExerciseLibraryIn
 				const cutoff = yield* db.findMergeCutoff({ userId, sourceId, targetId });
 				yield* db.unionMuscleGroups({ sourceId, targetId });
 				yield* db.moveWorkoutExercises({ sourceId, targetId });
+				yield* db.movePresetExercises({ sourceId, targetId });
 				yield* db.deleteUserExercise({ userId, exerciseId: sourceId });
 
 				if (cutoff) {

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@/app/globals.css";
 import { ThemeProvider } from "next-themes";
 import { Oxanium } from "next/font/google";
-import DeferredToaster from "@/components/DeferredToaster";
+import { Toaster } from "@/components/ui/sonner";
 import { themeProviderProps } from "@/lib/theme";
 import { Providers } from "@/app/providers";
 
@@ -40,8 +40,10 @@ export default function RootLayout({
 			className={oxanium.className}
 			suppressHydrationWarning>
 			<body className="relative flex h-dvh w-full flex-col dark:bg-background">
-				<DeferredToaster />
 				<ThemeProvider {...themeProviderProps}>
+					{/* In the iOS PWA, viewport-fit=cover lets fixed toasts overlap the status bar and notch.
+					Sonner's mobile offset defaults to 16px, so add the safe area explicitly. */}
+					<Toaster mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 16px)" }} />
 					<Providers>{children}</Providers>
 				</ThemeProvider>
 			</body>

@@ -45,7 +45,7 @@ test.describe("signed out", () => {
 	}) => {
 		await page.goto("/");
 		await page.getByRole("button", { name: "Let me test" }).click();
-		await page.getByRole("link", { name: "Start Workout" }).click();
+		await page.getByRole("navigation").getByRole("link", { name: "Start Workout" }).click();
 		await expect(page.getByRole("button", { name: "Chest", exact: true })).toBeVisible();
 		await expect(page.getByRole("alertdialog", { name: "Not Signed In" })).toBeHidden();
 		await page.getByRole("button", { name: "Finish" }).click();

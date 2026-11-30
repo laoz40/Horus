@@ -38,7 +38,7 @@ const ExerciseRows = Schema.Array(
 
 export type StoredExercise = (typeof ExerciseRows.Type)[number];
 
-type ExerciseGlobal = PreparedWorkoutWriteExercise["global"];
+export type ExerciseGlobal = PreparedWorkoutWriteExercise["global"];
 
 function addMuscleGroups({
 	sql,

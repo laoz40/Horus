@@ -49,11 +49,38 @@ export function invalidateExerciseCache(
 ) {
 	// Refresh exercise lists, search, and progress to reflect catalog changes or merged sets.
 	void queryClient.invalidateQueries({ queryKey: orpc.exercises.key() });
-	// Invalidate workout details so renamed exercises and changed muscle groups appear.
+	// Invalidate workout and preset details so renamed or merged exercises appear.
 	void queryClient.invalidateQueries({ queryKey: orpc.workouts.getById.key() });
+	void queryClient.invalidateQueries({ queryKey: orpc.presets.getById.key() });
 
 	if (change.kind === "merge") {
 		// Merging exercises recalculates the PR totals displayed in history.
 		void queryClient.invalidateQueries({ queryKey: orpc.workouts.list.key() });
 	}
+}
+
+export async function invalidatePresetCache(queryClient: QueryClient) {
+	// Creating or updating a preset can add new exercises to the Exercise Library.
+	void queryClient.invalidateQueries({ queryKey: orpc.exercises.key() });
+	void queryClient.invalidateQueries({
+		queryKey: orpc.presets.getById.key(),
+		refetchType: "none",
+	});
+
+	await queryClient.invalidateQueries({
+		queryKey: orpc.presets.list.key(),
+	});
+}
+
+export async function removeDeletedPresetAndInvalidateCache(
+	queryClient: QueryClient,
+	presetId: string,
+) {
+	const detailQueryKey = orpc.presets.getById.key({ type: "query", input: { id: presetId } });
+	await queryClient.cancelQueries({ queryKey: detailQueryKey });
+	queryClient.removeQueries({ queryKey: detailQueryKey });
+
+	await queryClient.invalidateQueries({
+		queryKey: orpc.presets.list.key(),
+	});
 }

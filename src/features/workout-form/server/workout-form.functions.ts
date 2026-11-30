@@ -7,6 +7,7 @@ import { normalizeMuscleGroups } from "@/features/exercise-library/lib/normalize
 import { DatabaseError } from "@/lib/db/database";
 import type { StoredWorkoutExercise } from "@/features/workout-form/server/workout-form.db";
 import type {
+	ExerciseGlobal,
 	PreparedWorkoutWriteExercise,
 	StoredExercise,
 	WorkoutExerciseWithDatabaseId,
@@ -137,11 +138,11 @@ export function getMissingExercises({
 	exercises,
 	storedExercises,
 }: {
-	exercises: PreparedWorkoutWriteExercise[];
+	exercises: readonly ExerciseGlobal[];
 	storedExercises: readonly StoredExercise[];
 }) {
 	const unique = new Map(
-		exercises.toReversed().map(({ global }) => [global.normalizedName, global]),
+		exercises.toReversed().map((exercise) => [exercise.normalizedName, exercise]),
 	);
 
 	const storedNames = new Set(storedExercises.map((exercise) => exercise.normalizedName));
@@ -151,17 +152,13 @@ export function getMissingExercises({
 
 export function attachExerciseIdsToWorkout({
 	exercises,
-	storedExercises,
+	exerciseIdsByName,
 }: {
 	exercises: PreparedWorkoutWriteExercise[];
-	storedExercises: readonly StoredExercise[];
+	exerciseIdsByName: ReadonlyMap<string, string>;
 }) {
-	const idsByName = new Map(
-		storedExercises.map((exercise) => [exercise.normalizedName, exercise.id]),
-	);
-
 	return Effect.forEach(exercises, (exercise) => {
-		const exerciseId = idsByName.get(exercise.global.normalizedName);
+		const exerciseId = exerciseIdsByName.get(exercise.global.normalizedName);
 
 		if (exerciseId === undefined) {
 			return Effect.fail(

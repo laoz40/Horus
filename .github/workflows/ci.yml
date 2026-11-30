@@ -7,8 +7,6 @@ on:
       - synchronize
       - reopened
       - closed
-    branches:
-      - production
   push:
     branches:
       - production

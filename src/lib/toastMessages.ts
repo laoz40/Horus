@@ -107,6 +107,39 @@ export const showWorkoutSaveToast = (promise: Promise<{ workout: { name: string 
 	});
 };
 
+export const showPresetSaveToast = (promise: Promise<{ name: string }>) => {
+	toast.promise(promise, {
+		loading: "Saving preset",
+		success: (result) => `Saved ${result.name}`,
+		error: (cause: unknown) => {
+			if (!(cause instanceof ORPCError) || !cause.defined) return "Failed to save preset.";
+
+			switch (cause.code) {
+				case "DATABASE_ERROR":
+					return "Couldn't access the database. Please try again.";
+				case "UNAUTHORIZED":
+					return "You must be signed in to save presets.";
+				case "NOT_FOUND":
+					return "Couldn't find preset.";
+				default:
+					return "Failed to save preset.";
+			}
+		},
+		position: toastPosition,
+		action: dismissAction,
+		actionButtonStyle,
+	});
+};
+
+export const showPresetDeletedToast = (presetName: string) => {
+	toast.info(`Deleted ${presetName}`, {
+		position: toastPosition,
+		style: topMargin,
+		action: dismissAction,
+		actionButtonStyle,
+	});
+};
+
 export const showErrorToast = (message: string) => {
 	toast.error(message, {
 		position: toastPosition,
@@ -118,6 +151,16 @@ export const showErrorToast = (message: string) => {
 
 export const showInfoToast = (message: string) => {
 	toast.info(message, {
+		position: toastPosition,
+		style: topMargin,
+		action: dismissAction,
+		actionButtonStyle,
+	});
+};
+
+export const showPresetUnavailableToast = (presetId: string, message: string) => {
+	toast.info(message, {
+		id: `preset-unavailable-${presetId}`,
 		position: toastPosition,
 		style: topMargin,
 		action: dismissAction,
