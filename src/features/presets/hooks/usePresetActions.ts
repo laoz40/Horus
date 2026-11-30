@@ -11,14 +11,11 @@ import { showErrorToast, showPresetDeletedToast } from "@/lib/toastMessages";
 
 export type PresetActionState =
 	| { kind: "closed" }
-	| { kind: "menu"; preset: PresetListItem }
 	| { kind: "confirmDelete"; preset: PresetListItem }
 	| { kind: "deleting"; preset: PresetListItem };
 
 export type PresetActionEvent =
-	| { event: "OPEN_MENU"; preset: PresetListItem }
-	| { event: "CLOSE_MENU" }
-	| { event: "REQUEST_DELETE" }
+	| { event: "REQUEST_DELETE"; preset: PresetListItem }
 	| { event: "CANCEL_DELETE" }
 	| { event: "CONFIRM_DELETE" }
 	| { event: "SETTLED" };
@@ -76,19 +73,9 @@ export function usePresetActions() {
 
 	function send(event: PresetActionEvent) {
 		switch (event.event) {
-			case "OPEN_MENU":
-				if (state.kind === "deleting") return;
-				setState({ kind: "menu", preset: event.preset });
-
-				return;
-			case "CLOSE_MENU":
-				if (state.kind !== "menu") return;
-				setState({ kind: "closed" });
-
-				return;
 			case "REQUEST_DELETE":
-				if (state.kind !== "menu") return;
-				setState({ kind: "confirmDelete", preset: state.preset });
+				if (state.kind === "deleting") return;
+				setState({ kind: "confirmDelete", preset: event.preset });
 
 				return;
 			case "CANCEL_DELETE":
