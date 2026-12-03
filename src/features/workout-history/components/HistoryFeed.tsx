@@ -36,7 +36,6 @@ function Content({ userId }: { userId: string }) {
 
 	const historyQuery = useInfiniteQuery(workoutHistoryQueryOptions);
 
-	const workouts = historyQuery.data?.pages.flatMap((page) => page.items) ?? [];
 	const feedRef = useHistoryScrollRestoration({ userId, isReady: !historyQuery.isPending });
 
 	if (isCreatingWorkout && !historyQuery.data) {
@@ -48,7 +47,7 @@ function Content({ userId }: { userId: string }) {
 			ref={feedRef}
 			className="contents">
 			<HistoryList
-				workouts={workouts}
+				workouts={historyQuery.data ?? []}
 				isLoading={historyQuery.isPending}
 				isPrPending={isUpdatingWorkout}
 			/>

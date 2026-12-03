@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Card from "@/components/Card";
-import type { WorkoutHistoryItem } from "@/features/workout-history/lib/optimisticHistoryItem";
+import type { WorkoutHistoryItem } from "@/features/workout-history/lib/workoutHistoryQuery";
 import { toTitleCase } from "@/features/exercise-picker/lib/convertExerciseData";
 import { getRelativeTime } from "@/lib/date";
 import { ShineBorder } from "@/components/ui/shine-border";
