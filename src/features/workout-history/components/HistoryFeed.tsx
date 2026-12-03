@@ -11,12 +11,12 @@ import { useHistoryScrollRestoration } from "@/features/workout-history/hooks/us
 import HistoryList from "@/features/workout-history/components/HistoryList";
 import HistoryPagination from "@/features/workout-history/components/HistoryPagination";
 import { WorkoutCardSkeletonList } from "@/features/workout-history/components/HistoryWorkoutCardSkeleton";
+import {
+	WORKOUTS_PER_PAGE,
+	workoutHistoryQueryOptions,
+} from "@/features/workout-history/lib/workoutHistoryQuery";
 
-interface HistoryFeedProps {
-	WORKOUTS_PER_PAGE: number;
-}
-
-export default function HistoryFeed({ WORKOUTS_PER_PAGE }: HistoryFeedProps) {
+export default function HistoryFeed() {
 	const { data: sessionData, isPending } = authClient.useSession();
 
 	if (isPending) {
@@ -27,26 +27,14 @@ export default function HistoryFeed({ WORKOUTS_PER_PAGE }: HistoryFeedProps) {
 		return <SignInPrompt />;
 	}
 
-	return (
-		<Content
-			WORKOUTS_PER_PAGE={WORKOUTS_PER_PAGE}
-			userId={sessionData.user.id}
-		/>
-	);
+	return <Content userId={sessionData.user.id} />;
 }
 
-function Content({ WORKOUTS_PER_PAGE, userId }: HistoryFeedProps & { userId: string }) {
+function Content({ userId }: { userId: string }) {
 	const isCreatingWorkout = useIsMutating({ mutationKey: orpc.workouts.create.mutationKey() }) > 0;
 	const isUpdatingWorkout = useIsMutating({ mutationKey: orpc.workouts.update.mutationKey() }) > 0;
 
-	const historyQuery = useInfiniteQuery(
-		orpc.workouts.list.infiniteOptions({
-			input: (offset: number) => ({ limit: WORKOUTS_PER_PAGE, offset }),
-			initialPageParam: 0,
-			getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
-			throwOnError: true,
-		}),
-	);
+	const historyQuery = useInfiniteQuery(workoutHistoryQueryOptions);
 
 	const workouts = historyQuery.data?.pages.flatMap((page) => page.items) ?? [];
 	const feedRef = useHistoryScrollRestoration({ userId, isReady: !historyQuery.isPending });
@@ -62,7 +50,6 @@ function Content({ WORKOUTS_PER_PAGE, userId }: HistoryFeedProps & { userId: str
 			<HistoryList
 				workouts={workouts}
 				isLoading={historyQuery.isPending}
-				WORKOUTS_PER_PAGE={WORKOUTS_PER_PAGE}
 				isPrPending={isUpdatingWorkout}
 			/>
 			<HistoryPagination
