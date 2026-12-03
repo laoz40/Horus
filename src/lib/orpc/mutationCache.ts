@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { refreshWorkoutHistory } from "@/features/workout-history/lib/workoutHistoryQuery";
 import { orpc } from "@/lib/orpc/client";
 
 function refreshWorkoutDerivedData(queryClient: QueryClient) {
@@ -12,14 +13,10 @@ function refreshWorkoutDerivedData(queryClient: QueryClient) {
 	]);
 }
 
-export async function invalidateWorkoutCache(queryClient: QueryClient) {
+export function invalidateWorkoutCache(queryClient: QueryClient) {
 	refreshWorkoutDerivedData(queryClient);
 
-	// Refetch cached history lists so "Saved" waits for updated summaries and PR totals.
-	await queryClient.invalidateQueries({
-		queryKey: orpc.workouts.list.key({ type: "infinite" }),
-		refetchType: "all",
-	});
+	return refreshWorkoutHistory(queryClient, "save");
 }
 
 export async function removeDeletedWorkoutsAndInvalidateCache(
@@ -37,10 +34,7 @@ export async function removeDeletedWorkoutsAndInvalidateCache(
 	queryClient.removeQueries({ queryKey });
 	refreshWorkoutDerivedData(queryClient);
 
-	// Refresh history to remove deleted workouts and update remaining workouts' PR totals.
-	await queryClient.invalidateQueries({
-		queryKey: orpc.workouts.list.key({ type: "infinite" }),
-	});
+	await refreshWorkoutHistory(queryClient, "delete");
 }
 
 export function invalidateExerciseCache(
@@ -55,7 +49,7 @@ export function invalidateExerciseCache(
 
 	if (change.kind === "merge") {
 		// Merging exercises recalculates the PR totals displayed in history.
-		void queryClient.invalidateQueries({ queryKey: orpc.workouts.list.key() });
+		void refreshWorkoutHistory(queryClient, "merge");
 	}
 }
 
