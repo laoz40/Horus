@@ -1,6 +1,5 @@
 import { WorkoutCardSkeletonList } from "@/features/workout-history/components/HistoryWorkoutCardSkeleton";
-
-const WORKOUTS_PER_PAGE = 7;
+import { WORKOUTS_PER_PAGE } from "@/features/workout-history/lib/workoutHistoryQuery";
 
 export default function HistoryLoading() {
 	return (

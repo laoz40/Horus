@@ -9,8 +9,8 @@ import { invalidateWorkoutCache } from "@/lib/orpc/mutationCache";
 import {
 	buildOptimisticHistoryFields,
 	patchWorkoutInHistoryCache,
-	type WorkoutHistoryInfiniteData,
 } from "@/features/workout-history/lib/optimisticHistoryItem";
+import { workoutHistoryQueryOptions } from "@/features/workout-history/lib/workoutHistoryQuery";
 import { orpc } from "@/lib/orpc/client";
 import { showErrorToast, showWorkoutSaveToast } from "@/lib/toastMessages";
 
@@ -24,7 +24,7 @@ type WorkoutSubmissionEvent = { event: "SUBMIT"; workout: Workout };
 export const useWorkoutSubmit = ({ startedAtMs, mode }: UseWorkoutSubmitProps) => {
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const historyListQueryKey = orpc.workouts.list.key({ type: "infinite" });
+	const historyQueryKey = workoutHistoryQueryOptions.queryKey;
 
 	const createWorkout = useMutation(
 		orpc.workouts.create.mutationOptions({
@@ -38,28 +38,34 @@ export const useWorkoutSubmit = ({ startedAtMs, mode }: UseWorkoutSubmitProps) =
 
 	const updateWorkout = useMutation(
 		orpc.workouts.update.mutationOptions({
-			onMutate: async (variables) => {
-				await queryClient.cancelQueries({ queryKey: historyListQueryKey });
+			onMutate: async ({ workout, workoutId }) => {
+				await queryClient.cancelQueries({ queryKey: historyQueryKey, exact: true });
 
-				const previousHistory =
-					queryClient.getQueryData<WorkoutHistoryInfiniteData>(historyListQueryKey);
+				const previousWorkout = queryClient
+					.getQueryData(historyQueryKey)
+					?.pages.flatMap((page) => page.items)
+					.find((item) => item.id === workoutId);
 
-				const optimisticFields = buildOptimisticHistoryFields(variables.workout);
+				const optimisticFields = buildOptimisticHistoryFields(workout);
 
-				queryClient.setQueryData<WorkoutHistoryInfiniteData>(historyListQueryKey, (current) =>
-					patchWorkoutInHistoryCache(current, variables.workoutId, optimisticFields),
+				queryClient.setQueryData(historyQueryKey, (current) =>
+					patchWorkoutInHistoryCache(current, workoutId, optimisticFields),
 				);
 
-				return { previousHistory };
+				return { previousWorkout };
 			},
 			onSuccess: () => {
 				router.refresh();
 
 				return invalidateWorkoutCache(queryClient);
 			},
-			onError: (error, _variables, context) => {
-				if (context?.previousHistory !== undefined) {
-					queryClient.setQueryData(historyListQueryKey, context.previousHistory);
+			onError: (error, { workoutId }, context) => {
+				const previousWorkout = context?.previousWorkout;
+
+				if (previousWorkout) {
+					queryClient.setQueryData(historyQueryKey, (current) =>
+						patchWorkoutInHistoryCache(current, workoutId, previousWorkout),
+					);
 				}
 
 				if (!isDefinedError(error)) {

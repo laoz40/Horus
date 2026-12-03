@@ -4,16 +4,15 @@ import type { WorkoutHistoryItem } from "@/features/workout-history/lib/optimist
 
 import WorkoutCard from "@/features/workout-history/components/WorkoutCard";
 import { WorkoutCardSkeletonList } from "@/features/workout-history/components/HistoryWorkoutCardSkeleton";
+import { WORKOUTS_PER_PAGE } from "@/features/workout-history/lib/workoutHistoryQuery";
 
 export default function HistoryList({
 	workouts,
 	isLoading,
-	WORKOUTS_PER_PAGE,
 	isPrPending,
 }: {
 	workouts: WorkoutHistoryItem[];
 	isLoading: boolean;
-	WORKOUTS_PER_PAGE: number;
 	isPrPending: boolean;
 }) {
 	if (workouts.length === 0) {

@@ -74,7 +74,14 @@ export function patchWorkoutInHistoryCache(
 					return item;
 				}
 
-				return { ...item, ...fields };
+				return {
+					...item,
+					name: fields.name,
+					durationSeconds: fields.durationSeconds,
+					totalVolume: fields.totalVolume,
+					exerciseCount: fields.exerciseCount,
+					muscleGroups: fields.muscleGroups,
+				};
 			}),
 		})),
 	};

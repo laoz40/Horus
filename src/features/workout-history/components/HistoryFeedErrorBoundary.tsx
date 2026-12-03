@@ -5,10 +5,6 @@ import type { ErrorInfo } from "next/error";
 import { Button } from "@/components/ui/button";
 import HistoryFeed from "@/features/workout-history/components/HistoryFeed";
 
-interface HistoryFeedErrorBoundaryProps {
-	WORKOUTS_PER_PAGE: number;
-}
-
 const getHistoryFeedErrorMessage = (error: Error) => {
 	// orpc errors carry a `code` field on top of the standard Error shape.
 	if ("code" in error && error.code === "UNAUTHORIZED") {
@@ -39,12 +35,10 @@ function HistoryFeedErrorFallback({ error, retry }: ErrorInfo) {
 	);
 }
 
-export default function HistoryFeedErrorBoundary({
-	WORKOUTS_PER_PAGE,
-}: Readonly<HistoryFeedErrorBoundaryProps>) {
+export default function HistoryFeedErrorBoundary() {
 	return (
 		<ErrorBoundary fallback={HistoryFeedErrorFallback}>
-			<HistoryFeed WORKOUTS_PER_PAGE={WORKOUTS_PER_PAGE} />
+			<HistoryFeed />
 		</ErrorBoundary>
 	);
 }
