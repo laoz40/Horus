@@ -277,6 +277,46 @@ textarea {
 	}
 }
 
+/* Override Glisse's default blue accent/ring on [data-theme] so it matches Horus's primary theme color. */
+:root,
+[data-theme="light"],
+[data-theme="dark"] {
+	--lg-fill: var(--primary);
+	--lg-ring: var(--ring);
+}
+
+/* Match the circular floating nav action button to Glisse TabBar's field glass, rim, and press state. */
+.nav-action-glass {
+	--lg-glass: var(--lg-field-glass);
+	--lg-glass-active: var(--lg-field-glass-active);
+	--lg-saturate: var(--lg-field-saturate);
+	--lg-gain: var(--lg-field-gain);
+	--lg-rim-shine: var(--lg-field-shine);
+	--lg-rim-lit: along;
+	color: var(--lg-foreground);
+	transition: background-color 200ms ease;
+}
+
+.nav-action-glass.lg-glass[data-rim] {
+	box-shadow:
+		inset 0 4px 10px var(--lg-field-inner),
+		0 0 0 0.5px var(--lg-field-outline),
+		1.5px 0 0 -0.5px var(--lg-field-shade),
+		-1.5px 0 0 -0.5px var(--lg-field-shade),
+		0 1px 3px var(--lg-drop);
+}
+
+.nav-action-glass:is(:active, [data-pressed]) {
+	background-color: var(--lg-glass-active);
+	transition-duration: 0s;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.nav-action-glass:hover {
+		background-color: var(--lg-glass-active);
+	}
+}
+
 @layer base {
 	* {
 		@apply border-border outline-ring/70;

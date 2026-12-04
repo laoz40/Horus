@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "glisse/styles.css";
 import "@/app/globals.css";
 import { ThemeProvider } from "next-themes";
 import { Oxanium } from "next/font/google";
