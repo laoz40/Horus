@@ -277,12 +277,22 @@ textarea {
 	}
 }
 
-/* Override Glisse's default blue accent/ring on [data-theme] so it matches Horus's primary theme color. */
+/* Override Glisse's default blue accent/ring on [data-theme] so it matches Horus's primary theme color,
+and soften the top/bottom field rim shine on the floating mobile nav. */
 :root,
 [data-theme="light"],
 [data-theme="dark"] {
 	--lg-fill: var(--primary);
 	--lg-ring: var(--ring);
+}
+
+:root,
+[data-theme="light"] {
+	--lg-field-shine: 0.5;
+}
+
+[data-theme="dark"] {
+	--lg-field-shine: 0.15;
 }
 
 /* Match the circular floating nav action button to Glisse TabBar's field glass, rim, and press state. */
