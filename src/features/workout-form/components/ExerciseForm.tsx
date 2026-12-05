@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { useFieldArray, useFormContext, useFormState } from "react-hook-form";
 import { createDefaultSet } from "@/features/workout-form/lib/WorkoutFormDefaults";
 import ExerciseCollapsibles from "@/features/workout-form/components/ExerciseCollapsibles";
-import { ExerciseNameInputDropdown } from "@/features/exercise-picker/components/ExerciseNameInputDropdown";
+import { ExerciseNamePicker } from "@/features/exercise-picker/components/ExerciseNamePicker";
 import { MuscleGroupExerciseBrowser } from "@/features/exercise-picker/components/MuscleGroupExerciseBrowser";
 import { useExerciseNamePicker } from "@/features/workout-form/hooks/useExerciseNamePicker";
 import type { RestTimerStore } from "@/features/workout-form/stores/restTimerStore";
@@ -59,7 +59,7 @@ function ExerciseForm({
 	};
 
 	const picker = useExerciseNamePicker(exerciseIndex);
-	const exerciseName = picker.field.value;
+	const exerciseName = picker.query;
 	const hasExerciseName = Boolean(exerciseName?.trim());
 
 	const { weightPlaceholder, isWeightPlaceholderLoading } = useWeightPlaceholder(
@@ -75,55 +75,51 @@ function ExerciseForm({
 		<section
 			ref={ref}
 			className={cn("flex min-h-full flex-col gap-3 p-4", className)}>
-			{/* Exercise Name */}
-			<div className="flex shrink-0 flex-col gap-2">
-				<ExerciseNameInputDropdown picker={picker} />
-				{nameError && <span className="text-sm text-destructive">{nameError.message}</span>}
-			</div>
-
-			{!hasExerciseName && (
-				<div className="flex min-h-0 flex-1 flex-col">
+			<ExerciseNamePicker
+				picker={picker}
+				error={nameError?.message}>
+				{!hasExerciseName && (
 					<MuscleGroupExerciseBrowser
 						onSelectExercise={(exercise) => void picker.send({ kind: "select", exercise })}
 					/>
-				</div>
-			)}
+				)}
 
-			{hasExerciseName && (
-				<div className="flex min-h-0 flex-1 flex-col gap-2">
-					{/* Set Rows */}
-					<div className="no-scrollbar -mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1">
-						<div className="flex flex-col gap-3 pt-0.5">
-							{sets.map((set, setIndex) => (
-								<SetRow
-									restTimerStore={restTimerStore}
-									key={set.id}
-									setIndex={setIndex}
-									exerciseIndex={exerciseIndex}
-									isEditing={isEditing}
-									weightPlaceholder={weightPlaceholder}
-									isWeightPlaceholderLoading={isWeightPlaceholderLoading}
-									onDeleteSet={handleDeleteSet}
-								/>
-							))}
+				{hasExerciseName && (
+					<div className="flex min-h-0 flex-1 flex-col gap-2">
+						{/* Set Rows */}
+						<div className="no-scrollbar -mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1">
+							<div className="flex flex-col gap-3 pt-0.5">
+								{sets.map((set, setIndex) => (
+									<SetRow
+										restTimerStore={restTimerStore}
+										key={set.id}
+										setIndex={setIndex}
+										exerciseIndex={exerciseIndex}
+										isEditing={isEditing}
+										weightPlaceholder={weightPlaceholder}
+										isWeightPlaceholderLoading={isWeightPlaceholderLoading}
+										onDeleteSet={handleDeleteSet}
+									/>
+								))}
+							</div>
+							<Button
+								variant="ghost"
+								className="w-full shrink-0 items-center leading-0 text-muted-foreground"
+								type="button"
+								onClick={handleAddSet}>
+								<IconPlus className="size-4" />
+								<span className="translate-y-px">Add Set</span>
+							</Button>
+							{setsError && <span className="text-sm text-destructive">{setsError.message}</span>}
 						</div>
-						<Button
-							variant="ghost"
-							className="w-full shrink-0 items-center leading-0 text-muted-foreground"
-							type="button"
-							onClick={handleAddSet}>
-							<IconPlus className="size-4" />
-							<span className="translate-y-px">Add Set</span>
-						</Button>
-						{setsError && <span className="text-sm text-destructive">{setsError.message}</span>}
-					</div>
 
-					{/* Difficulty and Notes */}
-					<div className="shrink-0">
-						<ExerciseCollapsibles exerciseIndex={exerciseIndex} />
+						{/* Difficulty and Notes */}
+						<div className="shrink-0">
+							<ExerciseCollapsibles exerciseIndex={exerciseIndex} />
+						</div>
 					</div>
-				</div>
-			)}
+				)}
+			</ExerciseNamePicker>
 		</section>
 	);
 }

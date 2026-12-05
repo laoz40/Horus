@@ -6,9 +6,16 @@ import { sqlClient } from "@/lib/db/sql";
 import { workoutFormDb } from "@/features/workout-form/server/workout-form.db";
 import { workoutExerciseDb } from "@/features/workout-form/server/workout-exercises.db";
 import { prHistoryDb } from "@/features/personal-records/server/pr-history.db";
-import { WorkoutForSaveSchema } from "@/features/workout-form/lib/validateWorkout";
-import { logDatabaseError, protectedProcedure } from "@/server/procedures";
-import { createWorkout, updateWorkout } from "@/features/workout-form/server/workout-form.service";
+import {
+	MAX_EXERCISE_NAME_LENGTH,
+	WorkoutForSaveSchema,
+} from "@/features/workout-form/lib/validateWorkout";
+import { databaseError, logDatabaseError, protectedProcedure } from "@/server/procedures";
+import {
+	createWorkout,
+	findNewExerciseNames,
+	updateWorkout,
+} from "@/features/workout-form/server/workout-form.service";
 
 const database = Layer.mergeAll(workoutFormDb, workoutExerciseDb, prHistoryDb).pipe(
 	Layer.provideMerge(sqlClient),
@@ -62,6 +69,26 @@ const updateWorkoutProcedure = protectedProcedure
 	.output(workoutSaveOutputSchema);
 
 export const workoutFormRouter = {
+	findNewExerciseNames: protectedProcedure
+		.errors(databaseError)
+		.input(z.object({ names: z.array(z.string().trim().min(2).max(MAX_EXERCISE_NAME_LENGTH)) }))
+		.output(z.array(z.string()))
+		.handler(({ input, context, errors }) =>
+			Effect.runPromise(
+				findNewExerciseNames({ userId: context.userId, names: input.names }).pipe(
+					Effect.provide(database),
+					Effect.catchTags({
+						DatabaseError: (error) =>
+							logDatabaseError(
+								"Failed to check exercise names",
+								error.cause,
+								errors.DATABASE_ERROR(),
+							),
+					}),
+					Effect.annotateLogs(context.logAnnotations),
+				),
+			),
+		),
 	create: createWorkoutProcedure.handler(({ input, context, errors }) =>
 		Effect.runPromise(
 			createWorkout({ userId: context.userId, workout: input.workout }).pipe(

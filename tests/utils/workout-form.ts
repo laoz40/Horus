@@ -1,14 +1,11 @@
 import { expect, type Page } from "@playwright/test";
 
 export async function selectExercise(page: Page, name: string): Promise<void> {
-	// Exercise combobox: type to search, wait for the debounced query, pick the exact
-	// option (partial match also hits "Dumbbell Bench Press" etc.).
-	const combobox = page.getByRole("combobox", { name: "Exercise name" });
-	await combobox.fill(name);
+	await page.getByRole("textbox", { name: "Exercise name" }).fill(name);
 
-	const option = page.getByRole("option", { name, exact: true });
-	await expect(option).toBeVisible({ timeout: 10_000 });
-	await option.click();
+	const suggestion = page.getByRole("button", { name, exact: true });
+	await expect(suggestion).toBeVisible({ timeout: 10_000 });
+	await suggestion.click();
 
 	await expect(page.getByRole("textbox", { name: "Weight (kg)", exact: true })).toBeVisible();
 }

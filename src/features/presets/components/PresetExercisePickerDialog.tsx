@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ExerciseNameInputDropdown } from "@/features/exercise-picker/components/ExerciseNameInputDropdown";
+import { ExerciseNamePicker } from "@/features/exercise-picker/components/ExerciseNamePicker";
 import {
 	MuscleGroupExerciseBrowser,
 	type PickedExercise,
@@ -24,21 +24,12 @@ function PickerBody({
 	onSelect: (exercise: PickedExercise) => void;
 }) {
 	const [query, setQuery] = useState(initialName);
-	const portalContainerRef = useRef<HTMLDivElement | null>(null);
-
 	const picker = useExerciseAutocomplete(query, setQuery, onSelect);
 
 	return (
-		<div
-			ref={portalContainerRef}
-			className="flex min-h-0 flex-1 flex-col gap-3">
-			<ExerciseNameInputDropdown
-				picker={picker}
-				portalContainer={portalContainerRef}
-				onCreateCustom={(name) => onSelect({ name, muscleGroups: [] })}
-			/>
+		<ExerciseNamePicker picker={picker}>
 			<MuscleGroupExerciseBrowser onSelectExercise={onSelect} />
-		</div>
+		</ExerciseNamePicker>
 	);
 }
 

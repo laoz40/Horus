@@ -14,6 +14,7 @@ import { BackNavButton, backNavIconClassName } from "@/components/BackNavButton"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ExerciseMuscleGroupsDialog } from "@/features/exercise-library/components/ExerciseMuscleGroupsDialog";
 import {
 	CATEGORY_LABELS,
 	MUSCLE_GROUP_CATEGORIES,
@@ -237,7 +238,7 @@ function PresetExerciseCard({
 }
 
 export default function PresetForm({ mode }: { mode: PresetFormMode }) {
-	const { state, isBusy, send } = usePresetForm(mode);
+	const { state, isBusy, muscleGroupPrompt, send } = usePresetForm(mode);
 
 	const activeCard = state.exercises.find((item) => item.id === state.activePickerCardId);
 
@@ -295,6 +296,14 @@ export default function PresetForm({ mode }: { mode: PresetFormMode }) {
 					send({ event: "SELECT_EXERCISE", cardId: state.activePickerCardId, exercise });
 				}}
 			/>
+			{muscleGroupPrompt.state.kind !== "idle" && (
+				<ExerciseMuscleGroupsDialog
+					state={muscleGroupPrompt.state}
+					confirmLabel="Save preset"
+					onCancel={() => muscleGroupPrompt.send({ event: "CANCEL" })}
+					onConfirm={(choices) => muscleGroupPrompt.send({ event: "CONFIRM", choices })}
+				/>
+			)}
 		</div>
 	);
 }

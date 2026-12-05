@@ -57,7 +57,7 @@ function buildExerciseSuggestions(
 }
 
 export function useExerciseSuggestions(rawQuery: string, isOpen: boolean) {
-	// Online "fetch more" results are keyed by query so stale results never leak into the dropdown.
+	// Keep online results tied to the query that requested them.
 	const [onlineExercisesByQuery, setOnlineExercisesByQuery] = useState<
 		Record<string, ExerciseSuggestion[]>
 	>({});
@@ -89,11 +89,9 @@ export function useExerciseSuggestions(rawQuery: string, isOpen: boolean) {
 		subscribed: isOpen && query.length > 0,
 	});
 
-	// Only prepare suggestions while the dropdown can display them.
 	let suggestions: ExerciseSuggestion[] = [];
 
 	if (isOpen) {
-		// Combine instant local matches with PostgreSQL matches, remove duplicates, and sort the dropdown.
 		suggestions = buildExerciseSuggestions(
 			query,
 			dbSearchQuery,
