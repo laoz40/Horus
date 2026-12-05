@@ -17,12 +17,12 @@ import {
 	listPresets,
 	updatePreset,
 } from "@/features/presets/server/presets.service";
-import { workoutExerciseDb } from "@/features/workout-form/server/workout-exercises.db";
+import { exerciseDb } from "@/features/exercise-library/server/exercises.db";
 import type { DatabaseError } from "@/lib/db/database";
 import { sqlClient } from "@/lib/db/sql";
 import { databaseError, logDatabaseError, protectedProcedure } from "@/server/procedures";
 
-const database = Layer.mergeAll(presetsDb, workoutExerciseDb).pipe(Layer.provideMerge(sqlClient));
+const database = Layer.mergeAll(presetsDb, exerciseDb).pipe(Layer.provideMerge(sqlClient));
 
 const listPresetsInputSchema = z.object({ userId: z.string().optional() }).strict().optional();
 

@@ -3,16 +3,16 @@ import "server-only";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import type { WorkoutForSave } from "@/features/workout-form/lib/validateWorkout";
-import type {
-	PreparedWorkoutWriteExercise,
-	WorkoutExerciseWithDatabaseId,
-} from "@/features/workout-form/server/workout-exercises.db";
 import type { PrSetUpdate } from "@/features/personal-records/server/pr-history.functions";
 import { DatabaseError, withDatabaseError } from "@/lib/db/database";
 
+export type WorkoutExerciseWithDatabaseId = WorkoutForSave["exercises"][number] & {
+	exerciseId: string;
+};
+
 type WorkoutWriteInput = {
 	userId: string;
-	workout: Omit<WorkoutForSave, "exercises"> & { exercises: PreparedWorkoutWriteExercise[] };
+	workout: WorkoutForSave;
 };
 
 export type WorkoutUpdateInput = WorkoutWriteInput & { workoutId: string };

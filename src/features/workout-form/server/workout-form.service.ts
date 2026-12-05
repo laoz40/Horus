@@ -3,14 +3,11 @@ import "server-only";
 import { Effect } from "effect";
 import type { WorkoutForSave } from "@/features/workout-form/lib/validateWorkout";
 import { withTransaction } from "@/lib/db/sql";
-import { normalizeName } from "@/lib/normalizeName";
+import { ensureExerciseIdsByNormalizedName } from "@/features/exercise-library/server/library.service";
 import {
-	WorkoutExerciseDb,
-	type ExerciseGlobal,
-	type PreparedWorkoutWriteExercise,
-} from "@/features/workout-form/server/workout-exercises.db";
-import { WorkoutFormDb } from "@/features/workout-form/server/workout-form.db";
-import type { WorkoutUpdateInput } from "@/features/workout-form/server/workout-form.db";
+	WorkoutFormDb,
+	type WorkoutUpdateInput,
+} from "@/features/workout-form/server/workout-form.db";
 import {
 	calculateSetPrsFromHistory,
 	recalculateExercisePrHistory,
@@ -19,10 +16,8 @@ import { buildPrTotalsByWorkoutId } from "@/features/personal-records/server/pr-
 import { requireWorkout } from "@/features/workout-view/server/workout-view.functions";
 import {
 	attachExerciseIdsToWorkout,
-	getMissingExercises,
 	getWorkoutExerciseChanges,
 	buildNewWorkoutPrSets,
-	normalizeWorkoutForWrite,
 	validateUniqueWorkoutChildIds,
 } from "@/features/workout-form/server/workout-form.functions";
 
@@ -31,45 +26,9 @@ type WorkoutSaveInput = {
 	workout: WorkoutForSave;
 };
 
-export const findNewExerciseNames = ({ userId, names }: { userId: string; names: string[] }) =>
-	Effect.gen(function* () {
-		const normalizedNames = new Map(names.map((name) => [normalizeName(name), name]));
-		const db = yield* WorkoutExerciseDb;
-		const storedExercises = yield* db.find({ userId, names: [...normalizedNames.keys()] });
-
-		for (const exercise of storedExercises) normalizedNames.delete(exercise.normalizedName);
-
-		return [...normalizedNames.values()];
-	});
-
-export const ensureExerciseIdsByNormalizedName = (input: {
-	userId: string;
-	exercises: readonly ExerciseGlobal[];
-}) =>
-	Effect.gen(function* () {
-		if (input.exercises.length === 0) return new Map<string, string>();
-
-		const db = yield* WorkoutExerciseDb;
-
-		let storedExercises = yield* db.find({
-			userId: input.userId,
-			names: input.exercises.map((exercise) => exercise.normalizedName),
-		});
-
-		const missing = getMissingExercises({ exercises: input.exercises, storedExercises });
-
-		if (missing.length > 0) {
-			const createdExercises = yield* db.create({ userId: input.userId, exercises: missing });
-
-			storedExercises = [...storedExercises, ...createdExercises];
-		}
-
-		return new Map(storedExercises.map((exercise) => [exercise.normalizedName, exercise.id]));
-	});
-
 const createMissingExercisesAndAttachIds = (input: {
 	userId: string;
-	exercises: PreparedWorkoutWriteExercise[];
+	exercises: WorkoutForSave["exercises"];
 }) =>
 	Effect.gen(function* () {
 		if (input.exercises.length === 0) return [];
@@ -84,7 +43,8 @@ const createMissingExercisesAndAttachIds = (input: {
 
 export const createWorkout = (createInput: WorkoutSaveInput) =>
 	Effect.gen(function* () {
-		const workout = yield* validateAndNormalizeWorkout(createInput.workout);
+		yield* validateUniqueWorkoutChildIds(createInput.workout);
+		const workout = createInput.workout;
 
 		return yield* withTransaction(
 			Effect.gen(function* () {
@@ -166,17 +126,10 @@ const updateWorkoutAndRecalculatePrs = (updateInput: WorkoutUpdateInput) =>
 		}),
 	);
 
-const validateAndNormalizeWorkout = (workout: WorkoutForSave) =>
-	Effect.gen(function* () {
-		yield* validateUniqueWorkoutChildIds(workout);
-
-		return normalizeWorkoutForWrite(workout);
-	});
-
 export const updateWorkout = (updateInput: WorkoutSaveInput & { workoutId: string }) =>
 	Effect.gen(function* () {
-		const workout = yield* validateAndNormalizeWorkout(updateInput.workout);
-		const workoutId = yield* updateWorkoutAndRecalculatePrs({ ...updateInput, workout });
+		yield* validateUniqueWorkoutChildIds(updateInput.workout);
+		const workoutId = yield* updateWorkoutAndRecalculatePrs(updateInput);
 
 		return yield* requireWorkout(workoutId);
 	});

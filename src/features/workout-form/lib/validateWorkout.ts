@@ -1,10 +1,9 @@
 import * as z from "zod";
+import { MAX_EXERCISE_NAME_LENGTH } from "@/features/exercise-library/lib/exerciseName";
 import { getCurrentDay } from "@/lib/date";
 import { stripEmptyWorkoutEntries } from "@/features/workout-form/lib/stripEmptyWorkoutEntries";
 
 export const MAX_WORKOUT_NAME_LENGTH = 64;
-
-export const MAX_EXERCISE_NAME_LENGTH = 64;
 
 export const MAX_EXERCISE_NOTES_LENGTH = 500;
 

@@ -3,15 +3,11 @@ import "server-only";
 import { Data, Effect } from "effect";
 import type { WorkoutForSave } from "@/features/workout-form/lib/validateWorkout";
 import { normalizeName } from "@/lib/normalizeName";
-import { normalizeMuscleGroups } from "@/features/exercise-library/lib/normalizeMuscleGroups";
 import { DatabaseError } from "@/lib/db/database";
-import type { StoredWorkoutExercise } from "@/features/workout-form/server/workout-form.db";
 import type {
-	ExerciseGlobal,
-	PreparedWorkoutWriteExercise,
-	StoredExercise,
+	StoredWorkoutExercise,
 	WorkoutExerciseWithDatabaseId,
-} from "@/features/workout-form/server/workout-exercises.db";
+} from "@/features/workout-form/server/workout-form.db";
 
 class InvalidWorkoutInputError extends Data.TaggedError("INVALID_INPUT") {}
 
@@ -29,20 +25,6 @@ export function validateUniqueWorkoutChildIds(workout: WorkoutForSave) {
 	}
 
 	return Effect.succeed(null);
-}
-
-export function normalizeWorkoutForWrite(workout: WorkoutForSave) {
-	return {
-		...workout,
-		exercises: workout.exercises.map((exercise) => ({
-			...exercise,
-			global: {
-				name: exercise.global.name,
-				normalizedName: normalizeName(exercise.global.name),
-				muscleGroups: normalizeMuscleGroups(exercise.global.muscleGroups),
-			},
-		})),
-	};
 }
 
 export function buildNewWorkoutPrSets(
@@ -134,31 +116,15 @@ export function getWorkoutExerciseChanges({
 	return { hasExerciseChanges, affectedExerciseIds };
 }
 
-export function getMissingExercises({
-	exercises,
-	storedExercises,
-}: {
-	exercises: readonly ExerciseGlobal[];
-	storedExercises: readonly StoredExercise[];
-}) {
-	const unique = new Map(
-		exercises.toReversed().map((exercise) => [exercise.normalizedName, exercise]),
-	);
-
-	const storedNames = new Set(storedExercises.map((exercise) => exercise.normalizedName));
-
-	return [...unique.values()].filter((exercise) => !storedNames.has(exercise.normalizedName));
-}
-
 export function attachExerciseIdsToWorkout({
 	exercises,
 	exerciseIdsByName,
 }: {
-	exercises: PreparedWorkoutWriteExercise[];
+	exercises: WorkoutForSave["exercises"];
 	exerciseIdsByName: ReadonlyMap<string, string>;
 }) {
 	return Effect.forEach(exercises, (exercise) => {
-		const exerciseId = exerciseIdsByName.get(exercise.global.normalizedName);
+		const exerciseId = exerciseIdsByName.get(normalizeName(exercise.global.name));
 
 		if (exerciseId === undefined) {
 			return Effect.fail(
