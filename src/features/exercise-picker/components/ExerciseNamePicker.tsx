@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/input-group";
 import type { PickedExercise } from "@/features/exercise-picker/components/MuscleGroupExerciseBrowser";
 import type { ExerciseAutocompleteState } from "@/features/exercise-picker/hooks/useExerciseAutocomplete";
-import { MAX_EXERCISE_NAME_LENGTH } from "@/features/workout-form/lib/validateWorkout";
+import { MAX_EXERCISE_NAME_LENGTH } from "@/features/exercise-library/lib/exerciseName";
 import { normalizeName } from "@/lib/normalizeName";
 
 const PLACEHOLDER = "Enter an exercise...";

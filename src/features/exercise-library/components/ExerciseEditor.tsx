@@ -3,7 +3,7 @@
 import { useStore } from "zustand";
 
 import ExerciseMutationLabel from "@/features/exercise-library/components/ExerciseMutationLabel";
-import { MAX_EXERCISE_NAME_LENGTH } from "@/features/workout-form/lib/validateWorkout";
+import { MAX_EXERCISE_NAME_LENGTH } from "@/features/exercise-library/lib/exerciseName";
 
 import { AlertDialogDestructive } from "@/components/DeleteWorkoutDialog";
 import { Button } from "@/components/ui/button";

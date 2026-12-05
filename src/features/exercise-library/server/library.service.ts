@@ -16,7 +16,7 @@ import {
 
 interface ExerciseLibraryWriteInput {
 	name: string;
-	muscleGroups: string[];
+	muscleGroups?: string[];
 }
 
 interface MergeExerciseLibraryInput {
@@ -40,6 +40,100 @@ function normalizeExerciseInput(input: ExerciseLibraryWriteInput) {
 	};
 }
 
+export const findNewExerciseNames = ({ userId, names }: { userId: string; names: string[] }) =>
+	Effect.gen(function* () {
+		const namesByNormalizedName = new Map(names.map((name) => [normalizeName(name), name]));
+		const db = yield* ExerciseDb;
+
+		const existing = yield* db.findByNormalizedNames({
+			userId,
+			names: [...namesByNormalizedName.keys()],
+		});
+
+		for (const exercise of existing) namesByNormalizedName.delete(exercise.normalizedName);
+
+		return [...namesByNormalizedName.values()];
+	});
+
+function insertNewExercises({
+	userId,
+	exercises,
+}: {
+	userId: string;
+	exercises: ReturnType<typeof normalizeExerciseInput>[];
+}) {
+	return Effect.gen(function* () {
+		const db = yield* ExerciseDb;
+		const inserted = yield* db.insertExercises({ userId, exercises });
+
+		const insertedIds = new Map(inserted.map((exercise) => [exercise.normalizedName, exercise.id]));
+
+		const groups = exercises.flatMap((exercise) => {
+			const exerciseId = insertedIds.get(exercise.normalizedName);
+
+			if (exerciseId === undefined) return [];
+
+			return exercise.muscleGroups.map((group) => ({ ...group, exerciseId }));
+		});
+
+		yield* db.addMuscleGroups(groups);
+
+		return inserted;
+	});
+}
+
+export const ensureExerciseIdsByNormalizedName = ({
+	userId,
+	exercises,
+}: {
+	userId: string;
+	exercises: readonly ExerciseLibraryWriteInput[];
+}) =>
+	Effect.gen(function* () {
+		if (exercises.length === 0) return new Map<string, string>();
+
+		const db = yield* ExerciseDb;
+
+		const exercisesByName = new Map(
+			exercises
+				.toReversed()
+				.map(normalizeExerciseInput)
+				.map((exercise) => [exercise.normalizedName, exercise]),
+		);
+
+		const existing = yield* db.findByNormalizedNames({
+			userId,
+			names: [...exercisesByName.keys()],
+		});
+
+		const exerciseIds = new Map(existing.map((exercise) => [exercise.normalizedName, exercise.id]));
+
+		const missing = [...exercisesByName.values()].filter(
+			(exercise) => !exerciseIds.has(exercise.normalizedName),
+		);
+
+		if (missing.length === 0) return exerciseIds;
+
+		const inserted = yield* insertNewExercises({ userId, exercises: missing });
+
+		for (const exercise of inserted) exerciseIds.set(exercise.normalizedName, exercise.id);
+
+		if (inserted.length < missing.length) {
+			// A concurrent save can create an Exercise between the lookup and the insert.
+			const names = missing
+				.values()
+				.map((exercise) => exercise.normalizedName)
+				.filter((name) => !exerciseIds.has(name))
+				.toArray();
+
+			const concurrent = yield* db.findByNormalizedNames({ userId, names });
+
+			for (const exercise of concurrent) exerciseIds.set(exercise.normalizedName, exercise.id);
+		}
+
+		return exerciseIds;
+	});
+
 interface ExerciseNameQuery {
 	userId: string;
 	normalizedName: string;
@@ -61,16 +155,16 @@ const validateExerciseNameAvailability = ({
 	Effect.gen(function* () {
 		const db = yield* ExerciseDb;
 
-		const existingExerciseId = yield* db.findUserExerciseIdByNormalizedName({
+		const [existing] = yield* db.findByNormalizedNames({
 			userId,
-			normalizedName,
+			names: [normalizedName],
 		});
 
-		if (existingExerciseId === null || existingExerciseId === excludingExerciseId) {
-			return null;
+		if (!existing || existing.id === excludingExerciseId) {
+			return;
 		}
 
-		const existingExercise = yield* getUserExercise(userId, existingExerciseId);
+		const existingExercise = yield* getUserExercise(userId, existing.id);
 
 		return yield* new ExerciseNameCollisionError({ existingExercise });
 	});
@@ -83,23 +177,27 @@ interface CreateExerciseInput {
 export const createUserExercise = (input: CreateExerciseInput) =>
 	Effect.gen(function* () {
 		const exercise = normalizeExerciseInput(input.exercise);
-		yield* validateExerciseNameAvailability({
-			userId: input.userId,
-			normalizedName: exercise.normalizedName,
-		});
 
 		return yield* withTransaction(
 			Effect.gen(function* () {
-				const db = yield* ExerciseDb;
-
-				const exerciseId = yield* db.insertUserExercise({
+				const [created] = yield* insertNewExercises({
 					userId: input.userId,
-					name: exercise.name,
-					normalizedName: exercise.normalizedName,
+					exercises: [exercise],
 				});
 
-				yield* db.addMuscleGroups({ exerciseId, groups: exercise.muscleGroups });
-				const row = yield* db.getUserExercise({ userId: input.userId, exerciseId });
+				if (!created) {
+					yield* validateExerciseNameAvailability({
+						userId: input.userId,
+						normalizedName: exercise.normalizedName,
+					});
+
+					return yield* new DatabaseError({
+						cause: new Error("Exercise name conflict could not be resolved"),
+					});
+				}
+
+				const db = yield* ExerciseDb;
+				const row = yield* db.getUserExercise({ userId: input.userId, exerciseId: created.id });
 
 				if (!row) {
 					return yield* new DatabaseError({ cause: new Error("Created exercise was not found") });
@@ -170,7 +268,7 @@ function replaceMuscleGroupsIfChanged(
 		if (muscleGroupNamesMatch(currentNames, incomingNames)) return;
 
 		yield* db.deleteMuscleGroups(exerciseId);
-		yield* db.addMuscleGroups({ exerciseId, groups });
+		yield* db.addMuscleGroups(groups.map((group) => ({ ...group, exerciseId })));
 	});
 }
 

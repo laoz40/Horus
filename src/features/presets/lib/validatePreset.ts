@@ -1,6 +1,6 @@
 import * as z from "zod";
 import { MUSCLE_GROUP_CATEGORIES } from "@/features/exercise-library/lib/muscleGroupCategories";
-import { MAX_EXERCISE_NAME_LENGTH } from "@/features/workout-form/lib/validateWorkout";
+import { MAX_EXERCISE_NAME_LENGTH } from "@/features/exercise-library/lib/exerciseName";
 
 export const MAX_PRESET_NAME_LENGTH = 64;
 

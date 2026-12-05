@@ -50,7 +50,7 @@ export function useExerciseMuscleGroupPrompt() {
 	}
 
 	const checkExercises = useMutation({
-		mutationFn: (names: string[]) => orpc.workouts.findNewExerciseNames.call({ names }),
+		mutationFn: (names: string[]) => orpc.exercises.findNewExerciseNames.call({ names }),
 		onSuccess: (names) => {
 			if (names.length > 0) {
 				setState({ kind: "selecting-muscle-groups", names });

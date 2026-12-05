@@ -1,10 +1,9 @@
 import "server-only";
 
 import { Data, Effect } from "effect";
-import { normalizeMuscleGroups } from "@/features/exercise-library/lib/normalizeMuscleGroups";
 import type { CreatePresetInput } from "@/features/presets/lib/validatePreset";
 import { PresetsDb } from "@/features/presets/server/presets.db";
-import { ensureExerciseIdsByNormalizedName } from "@/features/workout-form/server/workout-form.service";
+import { ensureExerciseIdsByNormalizedName } from "@/features/exercise-library/server/library.service";
 import { DatabaseError } from "@/lib/db/database";
 import { withTransaction } from "@/lib/db/sql";
 import { normalizeName } from "@/lib/normalizeName";
@@ -30,27 +29,15 @@ export const getPresetById = (input: { presetId: string; userId: string }) =>
 		return preset;
 	});
 
-function normalizePresetExercises(exercises: CreatePresetInput["exercises"]) {
-	return exercises.map((exercise) => ({
-		name: exercise.name.trim(),
-		normalizedName: normalizeName(exercise.name),
-		muscleGroups: normalizeMuscleGroups(exercise.muscleGroups),
-		setCount: exercise.setCount,
-	}));
-}
-
-function resolvePresetExercises(
-	userId: string,
-	normalizedExercises: ReturnType<typeof normalizePresetExercises>,
-) {
+function resolvePresetExercises(userId: string, exercises: CreatePresetInput["exercises"]) {
 	return Effect.gen(function* () {
 		const exerciseIdsByName = yield* ensureExerciseIdsByNormalizedName({
 			userId,
-			exercises: normalizedExercises,
+			exercises,
 		});
 
-		return yield* Effect.forEach(normalizedExercises, (exercise) => {
-			const exerciseId = exerciseIdsByName.get(exercise.normalizedName);
+		return yield* Effect.forEach(exercises, (exercise) => {
+			const exerciseId = exerciseIdsByName.get(normalizeName(exercise.name));
 
 			if (exerciseId === undefined) {
 				return Effect.fail(
@@ -64,65 +51,57 @@ function resolvePresetExercises(
 }
 
 export const createPreset = (input: { userId: string; preset: CreatePresetInput }) =>
-	Effect.gen(function* () {
-		const normalizedExercises = normalizePresetExercises(input.preset.exercises);
+	withTransaction(
+		Effect.gen(function* () {
+			const presets = yield* PresetsDb;
+			const presetExercises = yield* resolvePresetExercises(input.userId, input.preset.exercises);
 
-		return yield* withTransaction(
-			Effect.gen(function* () {
-				const presets = yield* PresetsDb;
-				const presetExercises = yield* resolvePresetExercises(input.userId, normalizedExercises);
+			const createdPreset = yield* presets.create({
+				userId: input.userId,
+				name: input.preset.name.trim(),
+				icon: input.preset.icon,
+			});
 
-				const createdPreset = yield* presets.create({
-					userId: input.userId,
-					name: input.preset.name.trim(),
-					icon: input.preset.icon,
-				});
+			yield* presets.insertExercises({
+				presetId: createdPreset.id,
+				exercises: presetExercises,
+			});
 
-				yield* presets.insertExercises({
-					presetId: createdPreset.id,
-					exercises: presetExercises,
-				});
-
-				return createdPreset;
-			}),
-		);
-	});
+			return createdPreset;
+		}),
+	);
 
 export const updatePreset = (input: {
 	userId: string;
 	presetId: string;
 	preset: CreatePresetInput;
 }) =>
-	Effect.gen(function* () {
-		const normalizedExercises = normalizePresetExercises(input.preset.exercises);
+	withTransaction(
+		Effect.gen(function* () {
+			const presets = yield* PresetsDb;
 
-		return yield* withTransaction(
-			Effect.gen(function* () {
-				const presets = yield* PresetsDb;
+			const updatedPreset = yield* presets.update({
+				presetId: input.presetId,
+				userId: input.userId,
+				name: input.preset.name.trim(),
+				icon: input.preset.icon,
+			});
 
-				const updatedPreset = yield* presets.update({
-					presetId: input.presetId,
-					userId: input.userId,
-					name: input.preset.name.trim(),
-					icon: input.preset.icon,
-				});
+			if (updatedPreset === null) {
+				return yield* new PresetNotFoundError();
+			}
 
-				if (updatedPreset === null) {
-					return yield* new PresetNotFoundError();
-				}
+			const presetExercises = yield* resolvePresetExercises(input.userId, input.preset.exercises);
 
-				const presetExercises = yield* resolvePresetExercises(input.userId, normalizedExercises);
+			yield* presets.deleteExercises(updatedPreset.id);
+			yield* presets.insertExercises({
+				presetId: updatedPreset.id,
+				exercises: presetExercises,
+			});
 
-				yield* presets.deleteExercises(updatedPreset.id);
-				yield* presets.insertExercises({
-					presetId: updatedPreset.id,
-					exercises: presetExercises,
-				});
-
-				return updatedPreset;
-			}),
-		);
-	});
+			return updatedPreset;
+		}),
+	);
 
 export const deletePreset = (input: { presetId: string; userId: string }) =>
 	Effect.gen(function* () {

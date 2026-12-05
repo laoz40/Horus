@@ -7,7 +7,15 @@ import { DatabaseError, withDatabaseError } from "@/lib/db/database";
 
 type NamedMuscleGroup = { name: string; normalizedName: string };
 
+type NormalizedExerciseName = { name: string; normalizedName: string };
+
 const ownedExerciseSchema = Schema.Struct({ userId: Schema.String, exerciseId: Schema.String });
+
+const exerciseIdRowsSchema = Schema.Array(
+	Schema.Struct({ id: Schema.String, normalizedName: Schema.String }),
+);
+
+type ExerciseIdRows = typeof exerciseIdRowsSchema.Type;
 
 const exerciseRowSchema = Schema.Struct({
 	id: Schema.String,
@@ -28,11 +36,10 @@ export type UserExerciseLibraryRow = typeof libraryRowSchema.Type;
 export class ExerciseDb extends Context.Service<
 	ExerciseDb,
 	{
-		readonly insertUserExercise: (input: {
+		readonly insertExercises: (input: {
 			userId: string;
-			name: string;
-			normalizedName: string;
-		}) => Effect.Effect<string, DatabaseError>;
+			exercises: readonly NormalizedExerciseName[];
+		}) => Effect.Effect<ExerciseIdRows, DatabaseError>;
 		readonly updateUserExercise: (input: {
 			userId: string;
 			exerciseId: string;
@@ -41,10 +48,9 @@ export class ExerciseDb extends Context.Service<
 		}) => Effect.Effect<string | null, DatabaseError>;
 		readonly getMuscleGroupNames: (exerciseId: string) => Effect.Effect<string[], DatabaseError>;
 		readonly deleteMuscleGroups: (exerciseId: string) => Effect.Effect<void, DatabaseError>;
-		readonly addMuscleGroups: (input: {
-			exerciseId: string;
-			groups: NamedMuscleGroup[];
-		}) => Effect.Effect<void, DatabaseError>;
+		readonly addMuscleGroups: (
+			groups: readonly (NamedMuscleGroup & { exerciseId: string })[],
+		) => Effect.Effect<void, DatabaseError>;
 		readonly findMergeCutoff: (input: {
 			userId: string;
 			sourceId: string;
@@ -62,10 +68,10 @@ export class ExerciseDb extends Context.Service<
 			sourceId: string;
 			targetId: string;
 		}) => Effect.Effect<void, DatabaseError>;
-		readonly findUserExerciseIdByNormalizedName: (query: {
+		readonly findByNormalizedNames: (query: {
 			userId: string;
-			normalizedName: string;
-		}) => Effect.Effect<string | null, DatabaseError>;
+			names: readonly string[];
+		}) => Effect.Effect<ExerciseIdRows, DatabaseError>;
 		readonly getUserExercise: (query: {
 			userId: string;
 			exerciseId: string;
@@ -100,25 +106,16 @@ export const exerciseDb = Layer.effect(
 		const sql = yield* SqlClient.SqlClient;
 
 		const db: ExerciseDb["Service"] = {
-			insertUserExercise: (input) => {
-				const insertUserExerciseQuery = SqlSchema.findOne({
-					Request: Schema.Struct({
-						userId: Schema.String,
-						name: Schema.String,
-						normalizedName: Schema.String,
-					}),
-					Result: Schema.Struct({ id: Schema.String }),
-					execute: (query) => sql`
-						INSERT INTO exercises (user_id, name, normalized_name)
-						VALUES (${query.userId}, ${query.name}, ${query.normalizedName}) RETURNING id
-					`,
-				});
-
-				return insertUserExerciseQuery(input).pipe(
-					Effect.map((row) => row.id),
-					withDatabaseError,
-				);
-			},
+			insertExercises: ({ userId, exercises }) =>
+				sql`
+					INSERT INTO exercises (user_id, name, normalized_name)
+					SELECT ${userId}, name, normalized_name FROM unnest(
+						${exercises.map((exercise) => exercise.name)}::text[],
+						${exercises.map((exercise) => exercise.normalizedName)}::text[]
+					) AS incoming(name, normalized_name)
+					ON CONFLICT (user_id, normalized_name) DO NOTHING
+					RETURNING id, normalized_name AS "normalizedName"
+				`.pipe(Effect.flatMap(Schema.decodeUnknownEffect(exerciseIdRowsSchema)), withDatabaseError),
 			updateUserExercise: (input) => {
 				const updateUserExerciseQuery = SqlSchema.findOneOption({
 					Request: Schema.Struct({
@@ -162,34 +159,28 @@ export const exerciseDb = Layer.effect(
 
 				return deleteMuscleGroupsQuery(exerciseId).pipe(withDatabaseError);
 			},
-			addMuscleGroups: ({ exerciseId, groups }) => {
-				const addMuscleGroupsQuery = SqlSchema.void({
-					Request: Schema.Struct({
-						exerciseId: Schema.String,
-						groups: Schema.Array(
-							Schema.Struct({ name: Schema.String, normalizedName: Schema.String }),
-						),
-					}),
-					execute: (input) => sql`
-						WITH upserted_groups AS (
-							INSERT INTO muscle_groups (name, normalized_name)
-							SELECT * FROM unnest(
-								${input.groups.map((group) => group.name)}::text[],
-								${input.groups.map((group) => group.normalizedName)}::text[]
-							) WHERE true
-							ON CONFLICT (normalized_name) DO UPDATE
-								SET normalized_name = EXCLUDED.normalized_name RETURNING id
-						)
-						INSERT INTO exercise_muscle_groups (exercise_id, muscle_group_id)
-						SELECT ${input.exerciseId}::uuid, id FROM upserted_groups WHERE true ON CONFLICT DO NOTHING
-					`,
-				});
+			addMuscleGroups: (groups) => {
+				if (groups.length === 0) return Effect.void;
 
-				if (groups.length === 0) {
-					return Effect.void;
-				}
-
-				return addMuscleGroupsQuery({ exerciseId, groups }).pipe(withDatabaseError);
+				return sql`
+					WITH incoming AS (
+						SELECT * FROM unnest(
+							${groups.map((group) => group.exerciseId)}::uuid[],
+							${groups.map((group) => group.name)}::text[],
+							${groups.map((group) => group.normalizedName)}::text[]
+						) AS rows(exercise_id, name, normalized_name)
+					), upserted_groups AS (
+						INSERT INTO muscle_groups (name, normalized_name)
+						SELECT DISTINCT ON (normalized_name) name, normalized_name FROM incoming
+						WHERE true ON CONFLICT (normalized_name) DO UPDATE
+							SET normalized_name = EXCLUDED.normalized_name
+						RETURNING id, normalized_name
+					)
+					INSERT INTO exercise_muscle_groups (exercise_id, muscle_group_id)
+					SELECT incoming.exercise_id, upserted_groups.id FROM incoming
+					JOIN upserted_groups USING (normalized_name)
+					WHERE true ON CONFLICT DO NOTHING
+				`.pipe(Effect.asVoid, withDatabaseError);
 			},
 			findMergeCutoff: (input) => {
 				const findMergeCutoffQuery = SqlSchema.findOneOption({
@@ -244,21 +235,11 @@ export const exerciseDb = Layer.effect(
 
 				return movePresetExercisesQuery({ sourceId, targetId }).pipe(withDatabaseError);
 			},
-			findUserExerciseIdByNormalizedName: (query) => {
-				const findExerciseId = SqlSchema.findOneOption({
-					Request: Schema.Struct({ userId: Schema.String, normalizedName: Schema.String }),
-					Result: Schema.Struct({ id: Schema.String }),
-					execute: (input) => sql`
-					SELECT id FROM exercises WHERE user_id = ${input.userId}
-					AND normalized_name = ${input.normalizedName} LIMIT 1
-				`,
-				});
-
-				return findExerciseId(query).pipe(
-					Effect.map((row) => Option.getOrNull(row)?.id ?? null),
-					withDatabaseError,
-				);
-			},
+			findByNormalizedNames: ({ userId, names }) =>
+				sql`
+					SELECT id, normalized_name AS "normalizedName" FROM exercises
+					WHERE user_id = ${userId} AND normalized_name = ANY(${names}::text[])
+				`.pipe(Effect.flatMap(Schema.decodeUnknownEffect(exerciseIdRowsSchema)), withDatabaseError),
 			getUserExercise: (query) => {
 				const findExercise = SqlSchema.findOneOption({
 					Request: ownedExerciseSchema,

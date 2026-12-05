@@ -1,6 +1,6 @@
 import "server-only";
 
-import { MAX_EXERCISE_NAME_LENGTH } from "@/features/workout-form/lib/validateWorkout";
+import { MAX_EXERCISE_NAME_LENGTH } from "@/features/exercise-library/lib/exerciseName";
 
 import { Effect, Layer } from "effect";
 import { z } from "zod";

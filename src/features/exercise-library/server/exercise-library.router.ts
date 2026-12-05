@@ -1,9 +1,8 @@
 import "server-only";
 
-import { MAX_EXERCISE_NAME_LENGTH } from "@/features/workout-form/lib/validateWorkout";
-
 import { Effect, Layer } from "effect";
 import { z } from "zod";
+import { MAX_EXERCISE_NAME_LENGTH } from "@/features/exercise-library/lib/exerciseName";
 import { sqlClient } from "@/lib/db/sql";
 import { exerciseDb } from "@/features/exercise-library/server/exercises.db";
 import { prHistoryDb } from "@/features/personal-records/server/pr-history.db";
@@ -13,6 +12,7 @@ import type { ExerciseNameCollisionError } from "@/features/exercise-library/ser
 import {
 	createUserExercise,
 	deleteUserExercise,
+	findNewExerciseNames,
 	listUserExercises,
 	mergeUserExercises,
 	updateUserExercise,
@@ -79,6 +79,26 @@ const exerciseLibraryWriteInputSchema = z
 	.strict();
 
 export const exerciseLibraryRouter = {
+	findNewExerciseNames: protectedProcedure
+		.errors(databaseError)
+		.input(z.object({ names: z.array(z.string().trim().min(2).max(MAX_EXERCISE_NAME_LENGTH)) }))
+		.output(z.array(z.string()))
+		.handler(({ input, context, errors }) =>
+			Effect.runPromise(
+				findNewExerciseNames({ userId: context.userId, names: input.names }).pipe(
+					Effect.provide(database),
+					Effect.catchTags({
+						DatabaseError: (error) =>
+							logDatabaseError(
+								"Failed to check exercise names",
+								error.cause,
+								errors.DATABASE_ERROR(),
+							),
+					}),
+					Effect.annotateLogs(context.logAnnotations),
+				),
+			),
+		),
 	list: protectedProcedure
 		.errors(databaseError)
 		.output(

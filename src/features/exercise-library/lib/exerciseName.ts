@@ -1,0 +1,1 @@
+export const MAX_EXERCISE_NAME_LENGTH = 64;
