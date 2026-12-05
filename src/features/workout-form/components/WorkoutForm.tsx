@@ -21,6 +21,8 @@ import { useWorkoutFormInit } from "@/features/workout-form/hooks/useWorkoutForm
 import ExerciseForm from "@/features/workout-form/components/ExerciseForm";
 import WorkoutFormBottomBar from "@/features/workout-form/components/WorkoutFormBottomBar";
 import WorkoutFormTopBar from "@/features/workout-form/components/WorkoutFormTopBar";
+import { ExerciseMuscleGroupsDialog } from "@/features/exercise-library/components/ExerciseMuscleGroupsDialog";
+import { WorkoutNameDialog } from "@/features/workout-form/components/WorkoutNameDialog";
 import RecentSetsDialog from "@/features/workout-form/components/RecentSetsDialog";
 import RestTimerButton from "@/features/workout-form/components/RestTimerButton";
 
@@ -58,7 +60,12 @@ export default function WorkoutForm({ mode }: WorkoutFormProps): ReactElement {
 		handleAddExercise,
 	} = useWorkoutExercises({ control: methods.control });
 
-	const { isSubmitting, send } = useWorkoutSubmit({ startedAtMs, mode });
+	const { nameDialogOpen, isSignedIn, isAuthPending, muscleGroupPrompt, isSubmitting, send } =
+		useWorkoutSubmit({
+			startedAtMs,
+			mode,
+			methods,
+		});
 
 	const { exerciseListRef, registerExerciseRef, scrollToExercise, scrollToExerciseOnMount } =
 		useExerciseNavigation({ exerciseSelectionStore });
@@ -116,14 +123,14 @@ export default function WorkoutForm({ mode }: WorkoutFormProps): ReactElement {
 					startedAtMs={startedAtMs}
 					mode={mode.kind}
 					isSubmitting={isSubmitting}
-					onInvalidSubmit={handleInvalidSubmit}
+					isFinishDisabled={isAuthPending || muscleGroupPrompt.state.kind !== "idle"}
 				/>
 
 				<form
 					className="flex min-h-0 flex-1 flex-col overflow-hidden"
 					id="workout-form"
 					onSubmit={methods.handleSubmit(
-						(workout) => send({ event: "SUBMIT", workout }),
+						(workout) => send({ event: "FINISH", workout }),
 						handleInvalidSubmit,
 					)}>
 					{/* Exercise Form */}
@@ -162,6 +169,26 @@ export default function WorkoutForm({ mode }: WorkoutFormProps): ReactElement {
 							state: open ? "open" : "closed",
 						}))
 					}
+				/>
+				{muscleGroupPrompt.state.kind !== "idle" && (
+					<ExerciseMuscleGroupsDialog
+						state={muscleGroupPrompt.state}
+						confirmLabel="Continue"
+						onCancel={() => muscleGroupPrompt.send({ event: "CANCEL" })}
+						onConfirm={(choices) => muscleGroupPrompt.send({ event: "CONFIRM", choices })}
+					/>
+				)}
+				<WorkoutNameDialog
+					open={nameDialogOpen}
+					isSignedIn={isSignedIn}
+					onClose={() => send({ event: "CANCEL_NAMING" })}
+					onSave={methods.handleSubmit(
+						(workout) => send({ event: "SAVE", workout }),
+						(errors) => {
+							send({ event: "CANCEL_NAMING" });
+							handleInvalidSubmit(errors);
+						},
+					)}
 				/>
 			</FormProvider>
 		</div>

@@ -6,53 +6,31 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { authClient } from "@/lib/auth-client";
 import { getCurrentDay } from "@/lib/date";
 import { MAX_WORKOUT_NAME_LENGTH, type Workout } from "@/features/workout-form/lib/validateWorkout";
 import Link from "next/link";
-import { useState } from "react";
-import { type SubmitErrorHandler, useFormContext } from "react-hook-form";
+import type { FormEventHandler } from "react";
+import { useFormContext } from "react-hook-form";
 
 interface WorkoutNameDialogProps {
-	children: React.ReactNode;
-	onInvalidSubmit: SubmitErrorHandler<Workout>;
+	open: boolean;
+	isSignedIn: boolean;
+	onClose: () => void;
+	onSave: FormEventHandler<HTMLFormElement>;
 }
 
-type AuthStatus = "pending" | "authenticated" | "unauthenticated";
-
-export function WorkoutNameDialog({ children, onInvalidSubmit }: WorkoutNameDialogProps) {
-	const { register, handleSubmit } = useFormContext<Workout>();
-	const [open, setOpen] = useState(false);
-	const { data: sessionData, isPending } = authClient.useSession();
-	let authStatus: AuthStatus = "unauthenticated";
-
-	if (sessionData?.user) {
-		authStatus = "authenticated";
-	}
-
-	if (isPending) {
-		authStatus = "pending";
-	}
-
-	const handleOpenChange = (nextOpen: boolean) => {
-		if (!nextOpen) {
-			setOpen(false);
-
-			return;
-		}
-
-		void handleSubmit(() => setOpen(true), onInvalidSubmit)();
-	};
+export function WorkoutNameDialog({ open, isSignedIn, onClose, onSave }: WorkoutNameDialogProps) {
+	const { register } = useFormContext<Workout>();
 
 	return (
 		<Dialog
 			open={open}
-			onOpenChange={handleOpenChange}>
-			<DialogTrigger asChild>{children}</DialogTrigger>
+			onOpenChange={(nextOpen) => {
+				if (!nextOpen) onClose();
+			}}>
 			<DialogContent
 				className="sm:max-w-sm"
 				onOpenAutoFocus={(event) => {
@@ -64,47 +42,58 @@ export function WorkoutNameDialog({ children, onInvalidSubmit }: WorkoutNameDial
 				<DialogHeader>
 					<DialogTitle>Save Workout</DialogTitle>
 				</DialogHeader>
-				<FieldGroup>
-					<Field>
-						<FieldLabel htmlFor="name-1">Enter workout name</FieldLabel>
-						<Input
-							id="name-1"
-							maxLength={MAX_WORKOUT_NAME_LENGTH}
-							placeholder={`${getCurrentDay()} Workout`}
-							{...register("name")}
-						/>
-					</Field>
-				</FieldGroup>
-				{authStatus === "unauthenticated" && (
-					<p className="text-sm text-destructive">
-						You need an account to create and save workouts.
-					</p>
-				)}
-				<DialogFooter className="flex flex-row justify-between">
-					{authStatus === "authenticated" && (
-						<>
-							<DialogClose asChild>
-								<Button variant="secondary">Cancel</Button>
-							</DialogClose>
-							<Button
-								type="submit"
-								form="workout-form"
-								onClick={() => setOpen(false)}>
-								Save
-							</Button>
-						</>
+				<form
+					className="flex flex-col gap-4"
+					onSubmit={(event) => {
+						if (isSignedIn) return onSave(event);
+
+						event.preventDefault();
+					}}>
+					<FieldGroup>
+						<Field>
+							<FieldLabel htmlFor="name-1">Enter workout name</FieldLabel>
+							<Input
+								id="name-1"
+								maxLength={MAX_WORKOUT_NAME_LENGTH}
+								placeholder={`${getCurrentDay()} Workout`}
+								{...register("name")}
+							/>
+						</Field>
+					</FieldGroup>
+					{!isSignedIn && (
+						<p className="text-sm text-destructive">
+							You need an account to create and save workouts.
+						</p>
 					)}
-					{authStatus === "unauthenticated" && (
-						<>
-							<DialogClose asChild>
-								<Button variant="secondary">Close</Button>
-							</DialogClose>
-							<Button asChild>
-								<Link href="/login">Sign in</Link>
-							</Button>
-						</>
-					)}
-				</DialogFooter>
+					<DialogFooter className="flex flex-row justify-between">
+						{isSignedIn && (
+							<>
+								<DialogClose asChild>
+									<Button
+										type="button"
+										variant="secondary">
+										Cancel
+									</Button>
+								</DialogClose>
+								<Button type="submit">Save</Button>
+							</>
+						)}
+						{!isSignedIn && (
+							<>
+								<DialogClose asChild>
+									<Button
+										type="button"
+										variant="secondary">
+										Close
+									</Button>
+								</DialogClose>
+								<Button asChild>
+									<Link href="/login">Sign in</Link>
+								</Button>
+							</>
+						)}
+					</DialogFooter>
+				</form>
 			</DialogContent>
 		</Dialog>
 	);

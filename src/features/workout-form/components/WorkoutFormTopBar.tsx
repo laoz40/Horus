@@ -2,15 +2,12 @@
 
 import { IconCheck, IconLoader2 } from "@tabler/icons-react";
 import { type ReactElement } from "react";
-import type { SubmitErrorHandler } from "react-hook-form";
-import type { Workout } from "@/features/workout-form/lib/validateWorkout";
 
 import { Button } from "@/components/ui/button";
 import { useWorkoutTimer } from "@/features/workout-form/hooks/useWorkoutTimer";
 import { formatDurationFull } from "@/lib/time";
 import type { WorkoutFormMode } from "@/features/workout-form/components/WorkoutForm";
 
-import { WorkoutNameDialog } from "@/features/workout-form/components/WorkoutNameDialog";
 import WorkoutExitLink from "@/features/workout-form/components/WorkoutExitLink";
 
 interface WorkoutFormTopBarProps {
@@ -18,7 +15,7 @@ interface WorkoutFormTopBarProps {
 	startedAtMs: number;
 	mode: WorkoutFormMode["kind"];
 	isSubmitting: boolean;
-	onInvalidSubmit: SubmitErrorHandler<Workout>;
+	isFinishDisabled: boolean;
 }
 
 interface WorkoutDurationProps {
@@ -40,7 +37,7 @@ export default function WorkoutFormTopBar({
 	startedAtMs,
 	mode,
 	isSubmitting,
-	onInvalidSubmit,
+	isFinishDisabled,
 }: WorkoutFormTopBarProps): ReactElement {
 	return (
 		<div className="ios-safe-area-top relative right-1/2 left-1/2 -mr-[50vw] -ml-[50vw] w-screen border-b bg-sidebar dark:bg-sidebar">
@@ -53,15 +50,15 @@ export default function WorkoutFormTopBar({
 					initialDurationSeconds={initialDurationSeconds}
 					startedAtMs={startedAtMs}
 				/>
-				<WorkoutNameDialog onInvalidSubmit={onInvalidSubmit}>
-					<Button
-						variant="ghost"
-						disabled={isSubmitting}
-						size="icon"
-						aria-label={isSubmitting ? "Saving" : "Finish"}>
-						<WorkoutSubmitIcon isSubmitting={isSubmitting} />
-					</Button>
-				</WorkoutNameDialog>
+				<Button
+					type="submit"
+					form="workout-form"
+					variant="ghost"
+					disabled={isSubmitting || isFinishDisabled}
+					size="icon"
+					aria-label={isSubmitting ? "Saving" : "Finish"}>
+					<WorkoutSubmitIcon isSubmitting={isSubmitting} />
+				</Button>
 			</div>
 		</div>
 	);

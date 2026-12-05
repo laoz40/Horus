@@ -5,6 +5,10 @@ import { isDefinedError, type InferClientErrorUnion } from "@orpc/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
+	useExerciseMuscleGroupPrompt,
+	type ExerciseMuscleGroupChoices,
+} from "@/features/exercise-library/hooks/useExerciseMuscleGroupPrompt";
+import {
 	applyPresetExerciseSelection,
 	applyRemovePresetExercise,
 	applySetCountAdjustment,
@@ -14,7 +18,11 @@ import {
 	type PresetFormMode,
 	type PresetFormState,
 } from "@/features/presets/lib/presetFormState";
-import { CreatePresetInputSchema } from "@/features/presets/lib/validatePreset";
+import {
+	CreatePresetInputSchema,
+	type CreatePresetInput,
+} from "@/features/presets/lib/validatePreset";
+import { normalizeName } from "@/lib/normalizeName";
 import { orpc } from "@/lib/orpc/client";
 import { invalidatePresetCache } from "@/lib/orpc/mutationCache";
 import { showErrorToast, showPresetSaveToast } from "@/lib/toastMessages";
@@ -23,12 +31,29 @@ type PresetSaveError =
 	| InferClientErrorUnion<(typeof orpc.presets.create)["call"]>
 	| InferClientErrorUnion<(typeof orpc.presets.update)["call"]>;
 
+function applyMuscleGroupChoices<Exercise extends CreatePresetInput["exercises"][number]>(
+	exercises: Exercise[],
+	choices: ExerciseMuscleGroupChoices,
+) {
+	if (choices.size === 0) return exercises;
+
+	return exercises.map((exercise) => {
+		const muscleGroups = choices.get(normalizeName(exercise.name));
+
+		if (!muscleGroups?.length) return exercise;
+
+		return { ...exercise, muscleGroups };
+	});
+}
+
 export function usePresetForm(mode: PresetFormMode) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const saveLocked = useRef(false);
 
 	const [state, setState] = useState<PresetFormState>(() => createInitialPresetFormState(mode));
+	const muscleGroupPrompt = useExerciseMuscleGroupPrompt();
+	const isBusy = state.submission.kind !== "editing" || muscleGroupPrompt.state.kind !== "idle";
 
 	async function handleSaveSuccess() {
 		setState((current) => ({ ...current, submission: { kind: "submitted" } }));
@@ -78,16 +103,39 @@ export function usePresetForm(mode: PresetFormMode) {
 		}),
 	);
 
-	function submitPreset() {
-		if (saveLocked.current || state.submission.kind !== "editing") return;
+	function savePreset(draft: CreatePresetInput, choices: ExerciseMuscleGroupChoices) {
+		saveLocked.current = true;
+		setState((current) => ({
+			...current,
+			exercises: applyMuscleGroupChoices(current.exercises, choices),
+			activePickerCardId: null,
+			submission: { kind: "submitting" },
+		}));
 
+		const preset = { ...draft, exercises: applyMuscleGroupChoices(draft.exercises, choices) };
+		let request: Promise<{ name: string }>;
+
+		if (mode.kind === "edit") {
+			request = updatePresetMutation.mutateAsync({ ...preset, id: mode.preset.id });
+		} else {
+			request = createPresetMutation.mutateAsync(preset);
+		}
+
+		void request.catch(() => {
+			saveLocked.current = false;
+		});
+
+		showPresetSaveToast(request);
+	}
+
+	function submitPreset() {
 		const parsed = CreatePresetInputSchema.safeParse({
 			name: state.name,
 			icon: state.icon,
-			exercises: state.exercises.map((exercise) => ({
-				name: exercise.name,
-				muscleGroups: exercise.muscleGroups,
-				setCount: exercise.setCount,
+			exercises: state.exercises.map(({ name, muscleGroups, setCount }) => ({
+				name,
+				muscleGroups,
+				setCount,
 			})),
 		});
 
@@ -98,30 +146,15 @@ export function usePresetForm(mode: PresetFormMode) {
 			return;
 		}
 
-		saveLocked.current = true;
-		setState((current) => ({
-			...current,
-			activePickerCardId: null,
-			submission: { kind: "submitting" },
-		}));
-
-		let request: Promise<{ name: string }>;
-
-		if (mode.kind === "edit") {
-			request = updatePresetMutation.mutateAsync({ ...parsed.data, id: mode.preset.id });
-		} else {
-			request = createPresetMutation.mutateAsync(parsed.data);
-		}
-
-		void request.catch(() => {
-			saveLocked.current = false;
+		muscleGroupPrompt.send({
+			event: "START",
+			exercises: parsed.data.exercises,
+			onContinue: (choices) => savePreset(parsed.data, choices),
 		});
-
-		showPresetSaveToast(request);
 	}
 
 	function send(event: PresetFormEvent) {
-		if (state.submission.kind !== "editing") return;
+		if (isBusy || saveLocked.current) return;
 
 		switch (event.event) {
 			case "SET_NAME":
@@ -176,7 +209,8 @@ export function usePresetForm(mode: PresetFormMode) {
 
 	return {
 		state,
-		isBusy: state.submission.kind !== "editing",
+		isBusy,
+		muscleGroupPrompt,
 		send,
 	};
 }

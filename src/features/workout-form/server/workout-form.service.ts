@@ -3,6 +3,7 @@ import "server-only";
 import { Effect } from "effect";
 import type { WorkoutForSave } from "@/features/workout-form/lib/validateWorkout";
 import { withTransaction } from "@/lib/db/sql";
+import { normalizeName } from "@/lib/normalizeName";
 import {
 	WorkoutExerciseDb,
 	type ExerciseGlobal,
@@ -29,6 +30,17 @@ type WorkoutSaveInput = {
 	userId: string;
 	workout: WorkoutForSave;
 };
+
+export const findNewExerciseNames = ({ userId, names }: { userId: string; names: string[] }) =>
+	Effect.gen(function* () {
+		const normalizedNames = new Map(names.map((name) => [normalizeName(name), name]));
+		const db = yield* WorkoutExerciseDb;
+		const storedExercises = yield* db.find({ userId, names: [...normalizedNames.keys()] });
+
+		for (const exercise of storedExercises) normalizedNames.delete(exercise.normalizedName);
+
+		return [...normalizedNames.values()];
+	});
 
 export const ensureExerciseIdsByNormalizedName = (input: {
 	userId: string;
