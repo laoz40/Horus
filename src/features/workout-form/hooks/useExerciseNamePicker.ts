@@ -23,7 +23,6 @@ export function useExerciseNamePicker(exerciseIndex: number) {
 
 	return {
 		...autocomplete,
-		field,
 		inputRef,
 		name: field.name,
 		onBlur: field.onBlur,

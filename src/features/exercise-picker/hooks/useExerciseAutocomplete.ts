@@ -22,14 +22,12 @@ export function useExerciseAutocomplete(
 	// Prevent overlapping requests before Query's fetching status reaches the next render.
 	const isOnlineRequestPendingRef = useRef(false);
 
-	const { suggestions, isDbSearchLoading, isOnlineSearchLoading, fetchMoreSuggestions } =
-		useExerciseSuggestions(query, state.kind === "open");
+	const showSuggestions = state.kind === "open" && query.trim().length > 0;
 
-	const canRequestOnline =
-		state.kind === "open" &&
-		query.trim().length > 0 &&
-		!isDbSearchLoading &&
-		!isOnlineSearchLoading;
+	const { suggestions, isDbSearchLoading, isOnlineSearchLoading, fetchMoreSuggestions } =
+		useExerciseSuggestions(query, showSuggestions);
+
+	const canRequestOnline = showSuggestions && !isDbSearchLoading && !isOnlineSearchLoading;
 
 	function send(event: PickerEvent) {
 		switch (event.kind) {
@@ -47,6 +45,7 @@ export function useExerciseAutocomplete(
 
 				return;
 			case "type":
+				setState({ kind: "open" });
 				onQueryChange(event.name);
 
 				return;
@@ -77,7 +76,7 @@ export function useExerciseAutocomplete(
 		}
 	}
 
-	return { query, state, suggestions, isDbSearchLoading, isOnlineSearchLoading, send };
+	return { query, showSuggestions, suggestions, isDbSearchLoading, isOnlineSearchLoading, send };
 }
 
 export type ExerciseAutocompleteState = ReturnType<typeof useExerciseAutocomplete>;

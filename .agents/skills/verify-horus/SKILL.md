@@ -58,7 +58,7 @@ Steps (JSON objects), all grounded in this repo's UI:
 
 - `{"goto": "/workouts/new"}` — relative to `http://localhost:8000`
 - `{"click": {"name": "Finish"}}` — role defaults to `button`; add `"role"` for links (`{"role": "link", "name": "Start Workout"}`) or `"exact": true`
-- `{"fill": {"placeholder": "kg", "value": "60"}}` — or by `{"label": ...}` / `{"name": ...}` (textbox accessible name) / `{"combobox": "Exercise name", "value": "..."}` (combobox)
+- `{"fill": {"placeholder": "kg", "value": "60"}}` or `{"fill": {"name": "Exercise name", "value": "Bench"}}`. Use `label` for a labeled field or `combobox` for a combobox by accessible name.
 - `{"press": "Enter"}`
 - `{"expectText": "Year in Training"}`, `{"expectToast": "Saved ..."}` (sonner toasts), `{"expectUrl": "/workouts"}`
 - `{"screenshot": "01-after-save.png"}` (full-page, into the evidence dir)
@@ -66,7 +66,7 @@ Steps (JSON objects), all grounded in this repo's UI:
 - `{"text": true}` — prints `document.body.innerText`
 - `{"wait": 500}`, `{"sessionDump": true}` (prints get-session JSON)
 
-Prefer accessible names — this repo has few stable handles: `aria-label="Main navigation"` (nav), `aria-label="Workout options"` (history card menu; use `click`, not `expectText`), muscle-group buttons (`Chest`, `Back`, …), combobox `Exercise name`, placeholders `kg`, `reps`. Input placeholders are not visible to `expectText`. Radix selects/dialogs need two clicks (trigger, then option/dialog content) — allow a `{"wait": 300}` between if flaky.
+Prefer accessible names. Stable handles include `aria-label="Main navigation"` for navigation, `aria-label="Workout options"` for the history card menu, muscle-group buttons such as `Chest` and `Back`, the `Exercise name` textbox, and the `kg` and `reps` placeholders. Use `click` for the history card menu. Input placeholders are not visible to `expectText`. Click the Radix select or dialog trigger, then click the option or control inside it. Allow a `{"wait": 300}` between clicks if needed.
 
 ## Evidence
 

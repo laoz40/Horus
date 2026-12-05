@@ -1,11 +1,11 @@
 # Create a workout
 
-From `/workouts/new` the user logs a workout: pick an exercise via the muscle-group grid (Chest, Back, …) or the search combobox (`aria-label="Exercise name"`), fill per-set weight (kg) and reps, mark sets complete (which starts a Rest Timer drawer), then finish via a "Save Workout" dialog. Saving shows a "Saved <name>" toast, redirects to `/workouts`, and persists the workout, its exercises and sets to Neon — PR toasts fire on set completion, not on save.
+From `/workouts/new` the user logs a workout: pick an exercise via the muscle-group grid (Chest, Back, …) or the Exercise name field, fill per-set weight (kg) and reps, mark sets complete (which starts a Rest Timer drawer), then finish via a "Save Workout" dialog. Saving shows a "Saved <name>" toast, redirects to `/workouts`, and persists the workout, its exercises and sets to Neon. PR toasts fire on set completion.
 
 ## Sub-features
 
 - `pick-exercise-grid` — with no exercise name yet, tap a muscle-group button (e.g. "Chest"), then an exercise button (e.g. "Bench Press").
-- `pick-exercise-search` — type in the combobox (`{"fill":{"combobox":"Exercise name","value":"Bench Press"}}`), wait for suggestions, click the matching `role=option` (or `"Search Online"`).
+- `pick-exercise-search` uses the Exercise name field. Suggestions appear as buttons below the field. "Search Online" loads more suggestions. When the name has at least two characters and no exact match, the first button is Create with the typed name.
 - `log-sets` — inputs labeled "Weight (kg)" and "Reps". Adding a set focuses its weight input. The weight placeholder uses the last completed set in the current exercise, then the latest saved completed set, then `kg`. The `kg` placeholder pulses while loading recent sets. Completing a set (checkbox "Color success") validates positive whole-number reps and starts the "Rest Timer" drawer. In edit mode, each set's checkbox becomes a delete button (showing `"Set deleted"`).
 - `difficulty-and-notes` — collapsible `"Difficulty"` (0–4 slider) and `"Notes"` (`"Write a note..."`) sections per exercise.
 - `recent-sets` — bottom-bar `"Recent sets"` (`aria-label="Recent sets"`) opens the `"Most Recent Sets"` dialog for the active exercise.
@@ -25,6 +25,7 @@ From `/workouts/new` the user logs a workout: pick an exercise via the muscle-gr
 
 Preconditions: doctor authenticated; note the verify user's `workouts` row count before the run.
 
+- **Pick a suggested exercise** with `{"fill":{"name":"Exercise name","value":"Bench"}},{"click":{"name":"Bench Press","exact":true}},{"fill":{"label":"Weight (kg)","value":"60"}}`. The set inputs appear after selection. The preset picker uses the same search field and buttons.
 - **Create and save a workout** (muscle-group path; verified working):
 
 ```json
@@ -59,7 +60,7 @@ Preconditions: doctor authenticated; note the verify user's `workouts` row count
 - **Rest Timer blocks everything**: completing a set opens the "Rest Timer" drawer and the page behind it is inert — clicking "Finish" silently does nothing until you click "Stop timer?" or "Stop timer!". Always dismiss it right after completing a set.
 - **Hydration race on first click**: clicking "Finish" immediately after `goto` can fire before React attaches handlers. Keep a `{"wait": 2000}` after `goto` before interacting.
 - The save dialog name field is labeled "Enter workout name" — use `{"fill": {"name": "Enter workout name", ...}}`.
-- Combobox search placeholder is "Search an exercise..." but the reliable handle is `combobox` + `"Exercise name"`.
+- Use the textbox named "Exercise name". Tab moves to the clear button, then through the suggestions.
 - Set completion is the checkbox with `aria-label="Color success"`. Heatmap/PR aggregates only count completed sets.
 - Finish validates before opening the save dialog; Save validates again. Validation requires at least one exercise name of 2+ characters with a nonempty set and positive whole-number reps on each nonempty set. Blank weight saves as zero; fully blank rows are omitted. Invalid workouts stay on the form and scroll to the first invalid exercise.
 - The duration timer starts on page load and is saved as `duration_seconds`.

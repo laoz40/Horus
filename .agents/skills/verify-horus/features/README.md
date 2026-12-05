@@ -40,7 +40,7 @@ Keep implementation details out: user paths, stable handles, required state, com
 
 - [Session and auth](./session-auth.md) — session precondition, OTP login, sign out.
 - [Dashboard](./dashboard.md) — greeting, Year in Training heatmap with year picker, Workout history, preset stubs, floating Start Workout navigation.
-- [Create a workout](./create-workout.md) — muscle-group picker or combobox search, sets, save, DB persistence, PR on set completion.
+- [Create a workout](./create-workout.md) covers the muscle-group picker, exercise search buttons, logging sets, saving to the database, and personal records on set completion.
 - [Workout history](./workout-history.md) — list, workout details, search UI (not wired), edit, delete, infinite scroll.
 - [Progress](./progress.md) — exercise browser, weight progression, recent sets, and personal records.
 - [Settings](./settings.md) — account bar, theme, notifications, exercises catalog, data management, sign out, account deletion.
