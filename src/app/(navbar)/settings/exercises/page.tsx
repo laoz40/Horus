@@ -2,9 +2,9 @@
 
 import { type ReactNode, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { IconChevronLeft, IconPlus } from "@tabler/icons-react";
-import Link from "next/link";
+import { IconPlus } from "@tabler/icons-react";
 
+import { PageHeader } from "@/components/PageHeader";
 import PageLoadingSpinner from "@/components/PageLoadingSpinner";
 import { Button } from "@/components/ui/button";
 import ExerciseEditor from "@/features/exercise-library/components/ExerciseEditor";
@@ -84,22 +84,21 @@ function ExercisesPageShell({
 }) {
 	return (
 		<div className="flex flex-col gap-4 p-4">
-			<div className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
-				<Link
-					href="/settings"
-					aria-label="Back to settings">
-					<IconChevronLeft className="size-7" />
-				</Link>
-				<h1 className="text-2xl font-semibold">Exercises</h1>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					aria-label="Add exercise"
-					onClick={onAddExercise}>
-					<IconPlus className="size-6" />
-				</Button>
-			</div>
+			<PageHeader
+				title="Exercises"
+				backHref="/settings"
+				backLabel="Back to settings"
+				trailing={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						aria-label="Add exercise"
+						onClick={onAddExercise}>
+						<IconPlus className="size-6" />
+					</Button>
+				}
+			/>
 			{children}
 		</div>
 	);

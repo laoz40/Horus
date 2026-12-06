@@ -1,16 +1,9 @@
 "use client";
 
-import {
-	IconChevronLeft,
-	IconIcons,
-	IconLoader2,
-	IconMinus,
-	IconPlus,
-	IconTrash,
-} from "@tabler/icons-react";
-import Link from "next/link";
+import { IconIcons, IconMinus, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
-import { BackNavButton, backNavIconClassName } from "@/components/BackNavButton";
+import { ConfirmNavButton } from "@/components/ConfirmNavButton";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -46,24 +39,19 @@ function PresetTopBar({
 }) {
 	return (
 		<div className="ios-safe-area-top relative right-1/2 left-1/2 -mr-[50vw] -ml-[50vw] w-screen shrink-0 border-b bg-sidebar dark:bg-sidebar">
-			<div className="mx-auto flex max-w-5xl flex-row items-center justify-between px-4 py-2">
-				<BackNavButton asChild>
-					<Link
-						href="/"
-						aria-label="Back">
-						<IconChevronLeft className={backNavIconClassName} />
-					</Link>
-				</BackNavButton>
-				<h1 className="text-base font-semibold">{title}</h1>
-				<Button
-					type="button"
-					size="sm"
-					disabled={isBusy}
-					onClick={onSave}>
-					{isBusy && <IconLoader2 className="size-4 animate-spin" />}
-					{isBusy ? "Saving" : "Save"}
-				</Button>
-			</div>
+			<PageHeader
+				title={title}
+				backHref="/"
+				backLabel="Back"
+				className="mx-auto max-w-5xl px-4 py-2"
+				trailing={
+					<ConfirmNavButton
+						isPending={isBusy}
+						aria-label={isBusy ? "Saving" : "Save"}
+						onClick={onSave}
+					/>
+				}
+			/>
 		</div>
 	);
 }
@@ -101,10 +89,7 @@ function PresetNameAndIconField({
 									? `Preset icon: ${CATEGORY_LABELS[selectedIcon]}`
 									: "Choose preset icon"
 							}
-							className={cn(
-								"shrink-0",
-								selectedIcon && "border-primary/40 bg-primary/10 text-primary",
-							)}>
+							className="shrink-0">
 							{selectedIcon && (
 								<MuscleGroupIcon
 									category={selectedIcon}

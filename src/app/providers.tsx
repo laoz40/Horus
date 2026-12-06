@@ -2,14 +2,25 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthUIProvider } from "@daveyplate/better-auth-ui";
+import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { authClient } from "@/lib/auth-client";
 
+function getGlisseTheme(resolvedTheme: string | undefined): "light" | "dark" | undefined {
+	if (resolvedTheme === "light") return "light";
+
+	if (resolvedTheme !== undefined) return "dark";
+
+	return undefined;
+}
+
 export function Providers({ children }: { children: ReactNode }) {
 	const router = useRouter();
+	const { resolvedTheme } = useTheme();
+	const glisseTheme = getGlisseTheme(resolvedTheme);
 
 	const [queryClient] = useState(
 		() =>
@@ -57,7 +68,12 @@ export function Providers({ children }: { children: ReactNode }) {
 					SIGN_IN: "login",
 					EMAIL_OTP: "login",
 				}}>
-				{children}
+				<div
+					className="contents"
+					data-theme={glisseTheme}
+					suppressHydrationWarning>
+					{children}
+				</div>
 			</AuthUIProvider>
 		</QueryClientProvider>
 	);

@@ -1,7 +1,5 @@
-import { BackNavButton, backNavIconClassName } from "@/components/BackNavButton";
-import { IconChevronLeft } from "@tabler/icons-react";
-import Link from "next/link";
 import { ModeToggle } from "@/components/ModeToggle";
+import { PageHeader } from "@/components/PageHeader";
 import SettingsAccountSection from "@/features/auth/components/SettingsAccountSection";
 import ExercisesSettingsSection from "@/features/settings/components/ExercisesSettingsSection";
 import NotificationsSettingsSection from "@/features/settings/components/NotificationsSettingsSection";
@@ -10,16 +8,12 @@ import SettingsDataSection from "@/features/settings/components/SettingsDataSect
 export default function SettingsPage() {
 	return (
 		<div>
-			<div className="flex items-center gap-0.5 p-4">
-				<BackNavButton asChild>
-					<Link
-						href="/"
-						aria-label="Back to workouts">
-						<IconChevronLeft className={backNavIconClassName} />
-					</Link>
-				</BackNavButton>
-				<h1 className="text-2xl font-semibold">Settings</h1>
-			</div>
+			<PageHeader
+				title="Settings"
+				backHref="/"
+				backLabel="Back to workouts"
+				className="p-4"
+			/>
 
 			<div className="flex flex-col gap-3">
 				<SettingsAccountSection />
