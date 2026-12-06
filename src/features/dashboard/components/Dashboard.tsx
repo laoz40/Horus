@@ -21,7 +21,7 @@ export function WorkoutHistoryButton() {
 				className="w-full">
 				<Link href="/workouts">
 					<IconClock data-icon="inline-start" />
-					Workout history
+					Workout History
 				</Link>
 			</Button>
 		</div>

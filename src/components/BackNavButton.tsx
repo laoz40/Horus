@@ -1,24 +1,57 @@
 import { IconChevronLeft } from "@tabler/icons-react";
+import { Glass } from "glisse";
+import Link from "next/link";
 import type { ComponentProps, ReactElement } from "react";
 
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const backNavButtonClassName = "h-auto shrink-0 justify-start px-0 py-1 has-[>svg]:px-0";
+const backNavTriggerClassName =
+	"inline-flex shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
 
-export const backNavIconClassName = "size-7 shrink-0 -ms-2";
+type BackNavLinkProps = Omit<ComponentProps<typeof Link>, "children"> & {
+	href: string;
+};
 
-export function BackNavButton({
-	className,
-	children,
-	...props
-}: ComponentProps<typeof Button>): ReactElement {
+type BackNavButtonElementProps = Omit<ComponentProps<"button">, "children"> & {
+	href?: never;
+};
+
+type BackNavButtonProps = BackNavLinkProps | BackNavButtonElementProps;
+
+function BackNavGlass() {
 	return (
-		<Button
-			variant="ghost"
-			className={cn(backNavButtonClassName, className)}
-			{...props}>
-			{children ?? <IconChevronLeft className={backNavIconClassName} />}
-		</Button>
+		<Glass
+			interactive
+			className="nav-action-glass flex size-10 items-center justify-center rounded-full">
+			<IconChevronLeft
+				className="size-6"
+				aria-hidden="true"
+			/>
+		</Glass>
+	);
+}
+
+export function BackNavButton(props: BackNavButtonProps): ReactElement {
+	if (props.href !== undefined) {
+		const { className, ...linkProps } = props;
+
+		return (
+			<Link
+				className={cn(backNavTriggerClassName, className)}
+				{...linkProps}>
+				<BackNavGlass />
+			</Link>
+		);
+	}
+
+	const { className, type = "button", ...buttonProps } = props;
+
+	return (
+		<button
+			type={type}
+			className={cn(backNavTriggerClassName, className)}
+			{...buttonProps}>
+			<BackNavGlass />
+		</button>
 	);
 }

@@ -1,10 +1,9 @@
 "use client";
 
-import { IconChevronLeft } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import type { ReactElement } from "react";
 
-import { BackNavButton, backNavIconClassName } from "@/components/BackNavButton";
+import { BackNavButton } from "@/components/BackNavButton";
 
 import {
 	AlertDialog,
@@ -33,11 +32,7 @@ export default function WorkoutExitLink({ href, isCreate }: WorkoutExitLinkProps
 	return (
 		<AlertDialog>
 			<AlertDialogTrigger asChild>
-				<BackNavButton
-					type="button"
-					aria-label="Back">
-					<IconChevronLeft className={backNavIconClassName} />
-				</BackNavButton>
+				<BackNavButton aria-label="Back" />
 			</AlertDialogTrigger>
 			<AlertDialogContent size="sm">
 				<AlertDialogHeader>

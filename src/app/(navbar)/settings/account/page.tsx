@@ -1,6 +1,4 @@
-import { BackNavButton, backNavIconClassName } from "@/components/BackNavButton";
-import { IconChevronLeft } from "@tabler/icons-react";
-import Link from "next/link";
+import { PageHeader } from "@/components/PageHeader";
 import SignOutCard from "@/features/auth/components/SignOutCard";
 import {
 	AccountSettingsCards,
@@ -12,16 +10,11 @@ export default function AccountPage() {
 	return (
 		<div className="flex justify-center px-4 py-4">
 			<div className="flex w-full max-w-xl flex-col gap-4">
-				<div className="flex items-center gap-0.5">
-					<BackNavButton asChild>
-						<Link
-							href="/settings"
-							aria-label="Back to settings">
-							<IconChevronLeft className={backNavIconClassName} />
-						</Link>
-					</BackNavButton>
-					<h1 className="text-2xl font-semibold">Your account</h1>
-				</div>
+				<PageHeader
+					title="Your account"
+					backHref="/settings"
+					backLabel="Back to settings"
+				/>
 				<span className="text-sm text-muted-foreground">User</span>
 				<AccountSettingsCards
 					classNames={{

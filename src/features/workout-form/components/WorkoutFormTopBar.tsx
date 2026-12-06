@@ -1,9 +1,8 @@
 "use client";
 
-import { IconCheck, IconLoader2 } from "@tabler/icons-react";
 import { type ReactElement } from "react";
 
-import { Button } from "@/components/ui/button";
+import { ConfirmNavButton } from "@/components/ConfirmNavButton";
 import { useWorkoutTimer } from "@/features/workout-form/hooks/useWorkoutTimer";
 import { formatDurationFull } from "@/lib/time";
 import type { WorkoutFormMode } from "@/features/workout-form/components/WorkoutForm";
@@ -50,24 +49,14 @@ export default function WorkoutFormTopBar({
 					initialDurationSeconds={initialDurationSeconds}
 					startedAtMs={startedAtMs}
 				/>
-				<Button
+				<ConfirmNavButton
 					type="submit"
 					form="workout-form"
-					variant="ghost"
-					disabled={isSubmitting || isFinishDisabled}
-					size="icon"
-					aria-label={isSubmitting ? "Saving" : "Finish"}>
-					<WorkoutSubmitIcon isSubmitting={isSubmitting} />
-				</Button>
+					isPending={isSubmitting}
+					disabled={isFinishDisabled}
+					aria-label={isSubmitting ? "Saving" : "Finish"}
+				/>
 			</div>
 		</div>
 	);
-}
-
-function WorkoutSubmitIcon({ isSubmitting }: { isSubmitting: boolean }) {
-	if (isSubmitting) {
-		return <IconLoader2 className="size-7 animate-spin text-primary" />;
-	}
-
-	return <IconCheck className="size-7 text-primary" />;
 }
