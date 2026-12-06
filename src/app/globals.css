@@ -278,11 +278,38 @@ textarea {
 	}
 }
 
+/* Glisse only defines dark tokens on [data-theme="dark"], so mirror them for our OLED black theme
+(which next-themes sets as data-theme="black" on <html> before first paint). */
+[data-theme="black"] {
+	--lg-foreground: rgb(255 255 255);
+	--lg-muted: rgb(235 235 245 / 0.6);
+	--lg-field-glass: rgb(110 110 110 / 0.35);
+	--lg-field-glass-active: rgb(150 150 150 / 0.4);
+	--lg-field-saturate: 1.7;
+	--lg-field-gain: 1.1;
+	--lg-field-outline: rgb(0 0 0 / 0.2);
+	--lg-field-shade: rgb(0 0 0 / 0.2);
+	--lg-field-inner: transparent;
+	--lg-glass: rgb(40 40 40 / 0.62);
+	--lg-glass-active: rgb(70 70 70 / 0.62);
+	--lg-edge: rgb(255 255 255 / 0.08);
+	--lg-drop: transparent;
+	--lg-selection: rgb(255 255 255 / 0.145);
+	--lg-tab-selection: transparent;
+	--lg-tab-well: rgb(0 0 0 / 0.25);
+	--lg-tab-vivid: #fff 18%;
+	--lg-lens: rgb(255 255 255 / 0.055);
+	--lg-lens-drop: transparent;
+	--lg-lens-shine: 1;
+	--lg-rim-shine: 0.13;
+}
+
 /* Override Glisse's default blue accent/ring on [data-theme] so it matches Horus's primary theme color,
 and soften the top/bottom field rim shine on the floating mobile nav. */
 :root,
 [data-theme="light"],
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-theme="black"] {
 	--lg-fill: var(--primary);
 	--lg-ring: var(--ring);
 }
@@ -292,7 +319,8 @@ and soften the top/bottom field rim shine on the floating mobile nav. */
 	--lg-field-shine: 0.5;
 }
 
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-theme="black"] {
 	--lg-field-shine: 0.15;
 }
 

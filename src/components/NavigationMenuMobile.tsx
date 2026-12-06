@@ -9,7 +9,6 @@ import {
 	type Icon,
 } from "@tabler/icons-react";
 import { Glass, TabBar } from "glisse";
-import { useTheme } from "next-themes";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useOptimistic } from "react";
@@ -37,22 +36,12 @@ function getActiveHref(pathname: string): string | null {
 	);
 }
 
-function getGlisseTheme(resolvedTheme: string | undefined): "light" | "dark" | undefined {
-	if (resolvedTheme === "light") return "light";
-
-	if (resolvedTheme !== undefined) return "dark";
-
-	return undefined;
-}
-
 export default function NavigationMenuMobile() {
 	const pathname = usePathname();
 	const router = useRouter();
-	const { resolvedTheme } = useTheme();
 	const [activePathname, setActivePathname] = useOptimistic(pathname);
 
 	const activeHref = getActiveHref(activePathname);
-	const glisseTheme = getGlisseTheme(resolvedTheme);
 
 	const tabItems = navigationMenuItems.map((item) => {
 		const active = activeHref === item.href;
@@ -69,8 +58,6 @@ export default function NavigationMenuMobile() {
 	return (
 		<nav
 			aria-label="Main navigation"
-			data-theme={glisseTheme}
-			suppressHydrationWarning
 			className="ios-safe-area-bottom pointer-events-none fixed inset-x-0 bottom-0 z-40">
 			<div className="mx-auto mb-4 flex w-full max-w-5xl items-center justify-between gap-4 px-4">
 				<TabBar
