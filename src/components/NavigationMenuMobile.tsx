@@ -29,11 +29,7 @@ const navigationMenuItems: {
 ];
 
 function getActiveHref(pathname: string): string | null {
-	return (
-		navigationMenuItems.find(
-			(item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href)),
-		)?.href ?? null
-	);
+	return navigationMenuItems.find((item) => pathname === item.href)?.href ?? null;
 }
 
 export default function NavigationMenuMobile() {
