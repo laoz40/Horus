@@ -7,7 +7,7 @@ import SettingsDataSection from "@/features/settings/components/SettingsDataSect
 
 export default function SettingsPage() {
 	return (
-		<div>
+		<div className="pb-6">
 			<PageHeader
 				title="Settings"
 				backHref="/"
