@@ -6,6 +6,7 @@ import { z } from "zod";
 import initial from "../../migrations/001_initial";
 import betterAuthAccountIdentity from "../../migrations/002_better_auth_account_identity";
 import presets from "../../migrations/003_presets";
+import normalizeMuscleGroups from "../../migrations/004_normalize_muscle_groups";
 
 config({ path: ".env.local", quiet: true });
 
@@ -21,6 +22,7 @@ const migrate = Migrator.make({})({
 		"001_initial": initial,
 		"002_better_auth_account_identity": betterAuthAccountIdentity,
 		"003_presets": presets,
+		"004_normalize_muscle_groups": normalizeMuscleGroups,
 	}),
 }).pipe(
 	Effect.tap((applied) =>

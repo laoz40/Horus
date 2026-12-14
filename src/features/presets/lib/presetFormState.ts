@@ -12,7 +12,7 @@ export type PresetFormMode = { kind: "create" } | { kind: "edit"; preset: Preset
 export interface PresetExerciseDraft {
 	id: string;
 	name: string;
-	muscleGroups: string[];
+	muscleGroups: MuscleGroupCategory[];
 	setCount: number;
 }
 

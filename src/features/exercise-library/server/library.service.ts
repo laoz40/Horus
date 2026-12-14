@@ -4,8 +4,8 @@ import { Effect } from "effect";
 import { withTransaction } from "@/lib/db/sql";
 import { recalculateExercisePrHistory } from "@/features/personal-records/server/pr-history.service";
 import { ExerciseDb } from "@/features/exercise-library/server/exercises.db";
+import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { normalizeName } from "@/lib/normalizeName";
-import { normalizeMuscleGroups } from "@/features/exercise-library/lib/normalizeMuscleGroups";
 import { DatabaseError } from "@/lib/db/database";
 import {
 	ExerciseNameCollisionError,
@@ -16,13 +16,13 @@ import {
 
 interface ExerciseLibraryWriteInput {
 	name: string;
-	muscleGroups?: string[];
+	muscleGroups?: MuscleGroupCategory[];
 }
 
 interface MergeExerciseLibraryInput {
 	sourceId: string;
 	targetId: string;
-	sourceMuscleGroups?: string[];
+	sourceMuscleGroups?: MuscleGroupCategory[];
 }
 
 export const listUserExercises = (userId: string) =>
@@ -36,7 +36,7 @@ function normalizeExerciseInput(input: ExerciseLibraryWriteInput) {
 	return {
 		name: input.name.trim(),
 		normalizedName: normalizeName(input.name),
-		muscleGroups: normalizeMuscleGroups(input.muscleGroups),
+		muscleGroups: [...new Set(input.muscleGroups ?? [])],
 	};
 }
 
@@ -73,7 +73,7 @@ function insertNewExercises({
 
 			if (exerciseId === undefined) return [];
 
-			return exercise.muscleGroups.map((group) => ({ ...group, exerciseId }));
+			return exercise.muscleGroups.map((category) => ({ category, exerciseId }));
 		});
 
 		yield* db.addMuscleGroups(groups);
@@ -259,16 +259,15 @@ function muscleGroupNamesMatch(currentNames: string[], incomingNames: string[]) 
 function replaceMuscleGroupsIfChanged(
 	db: ExerciseDb["Service"],
 	exerciseId: string,
-	groups: ReturnType<typeof normalizeMuscleGroups>,
+	groups: MuscleGroupCategory[],
 ) {
 	return Effect.gen(function* () {
 		const currentNames = yield* db.getMuscleGroupNames(exerciseId);
-		const incomingNames = groups.map((group) => group.normalizedName);
 
-		if (muscleGroupNamesMatch(currentNames, incomingNames)) return;
+		if (muscleGroupNamesMatch(currentNames, groups)) return;
 
 		yield* db.deleteMuscleGroups(exerciseId);
-		yield* db.addMuscleGroups(groups.map((group) => ({ ...group, exerciseId })));
+		yield* db.addMuscleGroups(groups.map((category) => ({ category, exerciseId })));
 	});
 }
 
@@ -292,10 +291,10 @@ export const mergeUserExercises = (userId: string, input: MergeExerciseLibraryIn
 			return yield* new ExerciseNotFoundError();
 		}
 
-		let sourceMuscleGroups: ReturnType<typeof normalizeMuscleGroups> | null = null;
+		let sourceMuscleGroups: MuscleGroupCategory[] | null = null;
 
 		if (input.sourceMuscleGroups) {
-			sourceMuscleGroups = normalizeMuscleGroups(input.sourceMuscleGroups);
+			sourceMuscleGroups = [...new Set(input.sourceMuscleGroups)];
 		}
 
 		yield* getUserExercise(userId, sourceId);

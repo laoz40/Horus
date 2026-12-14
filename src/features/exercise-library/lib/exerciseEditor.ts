@@ -1,10 +1,9 @@
-import { readSelectedCategories } from "@/features/exercise-library/lib/exerciseMuscleCategories";
 import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 
 export interface ExerciseCatalogItem {
 	id: string;
 	name: string;
-	muscleGroups: string[];
+	muscleGroups: MuscleGroupCategory[];
 	workoutCount: number;
 }
 
@@ -35,7 +34,7 @@ export function getExerciseEditInitialCategories(
 	editor: OpenExerciseEditorState,
 ): MuscleGroupCategory[] {
 	if (editor.state === "edit") {
-		return readSelectedCategories(editor.exercise.muscleGroups);
+		return [...editor.exercise.muscleGroups];
 	}
 
 	return [];

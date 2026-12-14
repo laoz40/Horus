@@ -1,10 +1,11 @@
+import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { normalizeName } from "@/lib/normalizeName";
 
 export interface ExerciseSuggestion {
 	id: string;
 	name: string;
 	normalizedName: string;
-	muscleGroups?: string[];
+	muscleGroups: MuscleGroupCategory[];
 }
 
 export const deduplicateExercises = (
@@ -35,7 +36,7 @@ export const deduplicateExercises = (
 	return Array.from(map.values());
 };
 
-export const toTitleCase = (value: string): string => {
+const toTitleCase = (value: string): string => {
 	return value
 		.toLowerCase()
 		.split(" ")
@@ -48,12 +49,10 @@ export const createSuggestionObject = (exercise: {
 	id: string;
 	name: string;
 	normalizedName?: string;
-	targetMuscles?: string[];
-	muscleGroups?: string[];
+	muscleGroups: MuscleGroupCategory[];
 }): ExerciseSuggestion => ({
 	id: exercise.id,
 	name: toTitleCase(exercise.name),
 	normalizedName: exercise.normalizedName ?? normalizeName(exercise.name),
-	// muscleGroups if from DB, targetMuscles if from form api
-	muscleGroups: exercise.muscleGroups ?? exercise.targetMuscles,
+	muscleGroups: exercise.muscleGroups,
 });

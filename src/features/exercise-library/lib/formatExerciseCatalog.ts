@@ -1,8 +1,11 @@
-import { readSelectedCategories } from "@/features/exercise-library/lib/exerciseMuscleCategories";
-import { CATEGORY_LABELS } from "@/features/exercise-library/lib/muscleGroupCategories";
+import {
+	CATEGORY_LABELS,
+	MUSCLE_GROUP_CATEGORIES,
+	type MuscleGroupCategory,
+} from "@/features/exercise-library/lib/muscleGroupCategories";
 
-export function formatMuscleGroups(muscleGroups: string[]): string {
-	const categories = readSelectedCategories(muscleGroups);
+export function formatMuscleGroups(muscleGroups: MuscleGroupCategory[]): string {
+	const categories = MUSCLE_GROUP_CATEGORIES.filter((category) => muscleGroups.includes(category));
 
 	if (categories.length === 0) {
 		return "(no groups)";

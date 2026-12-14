@@ -12,7 +12,7 @@ export type ExerciseMuscleGroupPromptState =
 	| { kind: "checking-exercises" }
 	| { kind: "selecting-muscle-groups"; names: string[] };
 
-type PromptExercise = { name: string; muscleGroups?: string[]; exerciseId?: string };
+type PromptExercise = { name: string; muscleGroups?: MuscleGroupCategory[]; exerciseId?: string };
 
 type ContinueWithChoices = (choices: ExerciseMuscleGroupChoices) => void;
 
@@ -31,7 +31,7 @@ function getUnclassifiedExerciseNames(exercises: PromptExercise[]) {
 		if (seen.has(normalizedName)) continue;
 		seen.add(normalizedName);
 
-		if (!exerciseId && !muscleGroups?.some((group) => group.trim())) names.push(name);
+		if (!exerciseId && !muscleGroups?.length) names.push(name);
 	}
 
 	return names;

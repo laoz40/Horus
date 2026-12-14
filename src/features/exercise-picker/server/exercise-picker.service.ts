@@ -1,10 +1,7 @@
 import "server-only";
 
 import { Effect } from "effect";
-import {
-	getNormalizedMuscleNamesForCategory,
-	type MuscleGroupCategory,
-} from "@/features/exercise-library/lib/muscleGroupCategories";
+import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { normalizeName } from "@/lib/normalizeName";
 import { ExerciseDb } from "@/features/exercise-library/server/exercises.db";
 
@@ -18,8 +15,7 @@ export const searchExercises = (userId: string, query: string) =>
 
 export const listExercisesByCategory = (userId: string, category: MuscleGroupCategory) =>
 	Effect.gen(function* () {
-		const normalizedMuscleNames = getNormalizedMuscleNamesForCategory(category);
 		const db = yield* ExerciseDb;
 
-		return yield* db.listByCategory({ userId, normalizedMuscleNames });
+		return yield* db.listByCategory({ userId, category });
 	});

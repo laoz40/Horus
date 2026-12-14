@@ -118,13 +118,7 @@ function summarizeWorkoutEdit(workout: WorkoutForSave): WorkoutEditSummary {
 	);
 
 	const muscleGroups = [
-		...new Set(
-			workout.exercises.flatMap((exercise) =>
-				(exercise.global.muscleGroups ?? [])
-					.map((muscleGroup) => muscleGroup.trim())
-					.filter((muscleGroup) => muscleGroup.length > 0),
-			),
-		),
+		...new Set(workout.exercises.flatMap((exercise) => exercise.global.muscleGroups ?? [])),
 	].toSorted((left, right) => left.localeCompare(right));
 
 	return {

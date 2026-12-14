@@ -2,7 +2,10 @@ import "server-only";
 
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
+import { MUSCLE_GROUP_CATEGORIES } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { DatabaseError } from "@/lib/db/database";
+
+const muscleGroupCategorySchema = Schema.Literals(MUSCLE_GROUP_CATEGORIES);
 
 const workoutQuerySchema = Schema.Struct({ workoutId: Schema.String, userId: Schema.String });
 
@@ -17,7 +20,7 @@ const exerciseRowSchema = Schema.Struct({
 	id: Schema.String,
 	exerciseId: Schema.String,
 	name: Schema.String,
-	muscleGroups: Schema.mutable(Schema.Array(Schema.String)),
+	muscleGroups: Schema.mutable(Schema.Array(muscleGroupCategorySchema)),
 	difficulty: Schema.NullOr(Schema.Finite),
 	notes: Schema.String,
 });

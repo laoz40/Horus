@@ -3,6 +3,7 @@ import "server-only";
 import { Effect, Layer } from "effect";
 import { z } from "zod";
 import { MAX_EXERCISE_NAME_LENGTH } from "@/features/exercise-library/lib/exerciseName";
+import { MUSCLE_GROUP_CATEGORIES } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { sqlClient } from "@/lib/db/sql";
 import { exerciseDb } from "@/features/exercise-library/server/exercises.db";
 import { prHistoryDb } from "@/features/personal-records/server/pr-history.db";
@@ -18,11 +19,13 @@ import {
 	updateUserExercise,
 } from "@/features/exercise-library/server/library.service";
 
+const muscleGroupCategorySchema = z.enum(MUSCLE_GROUP_CATEGORIES);
+
 const exerciseLibraryItemSchema = z
 	.object({
 		id: z.uuid(),
 		name: z.string(),
-		muscleGroups: z.array(z.string()),
+		muscleGroups: z.array(muscleGroupCategorySchema),
 		workoutCount: z.number().int().nonnegative(),
 	})
 	.strict();
@@ -74,7 +77,7 @@ const database = Layer.mergeAll(exerciseDb, prHistoryDb).pipe(Layer.provideMerge
 const exerciseLibraryWriteInputSchema = z
 	.object({
 		name: z.string().trim().min(1).max(MAX_EXERCISE_NAME_LENGTH),
-		muscleGroups: z.array(z.string()),
+		muscleGroups: z.array(muscleGroupCategorySchema),
 	})
 	.strict();
 
@@ -191,7 +194,7 @@ export const exerciseLibraryRouter = {
 				.object({
 					sourceId: z.uuid(),
 					targetId: z.uuid(),
-					sourceMuscleGroups: z.array(z.string()).optional(),
+					sourceMuscleGroups: z.array(muscleGroupCategorySchema).optional(),
 				})
 				.strict(),
 		)
