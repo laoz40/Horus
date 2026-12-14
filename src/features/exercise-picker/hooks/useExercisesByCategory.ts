@@ -7,10 +7,7 @@ import {
 	deduplicateExercises,
 } from "@/features/exercise-picker/lib/convertExerciseData";
 import { DEFAULT_EXERCISES } from "@/features/exercise-picker/lib/defaultExercises";
-import {
-	getCategoryForMuscleName,
-	type MuscleGroupCategory,
-} from "@/features/exercise-library/lib/muscleGroupCategories";
+import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { sortExercisesAlphabetically } from "@/features/exercise-picker/lib/sortExercises";
 import { orpc } from "@/lib/orpc/client";
 
@@ -26,7 +23,7 @@ export function useExercisesByCategory(category: MuscleGroupCategory) {
 	);
 
 	const fromDefaults = DEFAULT_EXERCISES.filter((exercise) =>
-		exercise.muscleGroups.some((muscleName) => getCategoryForMuscleName(muscleName) === category),
+		exercise.muscleGroups.includes(category),
 	).map(createSuggestionObject);
 
 	const fromDb = categoryQuery.data ?? [];
