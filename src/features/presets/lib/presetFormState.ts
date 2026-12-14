@@ -16,10 +16,7 @@ export interface PresetExerciseDraft {
 	setCount: number;
 }
 
-export type PresetSubmissionState =
-	| { kind: "editing" }
-	| { kind: "submitting" }
-	| { kind: "submitted" };
+type PresetSubmissionState = { kind: "editing" } | { kind: "submitting" } | { kind: "submitted" };
 
 export interface PresetFormState {
 	name: string;

@@ -14,7 +14,7 @@ class RequestFailedError extends Data.TaggedError("REQUEST_FAILED")<{
 	readonly cause: unknown;
 }> {}
 
-export type FetchApiExercisesError = RateLimitedError | RequestFailedError;
+type FetchApiExercisesError = RateLimitedError | RequestFailedError;
 
 type WgerExerciseResponse = z.infer<typeof WgerExerciseResponseSchema>;
 
