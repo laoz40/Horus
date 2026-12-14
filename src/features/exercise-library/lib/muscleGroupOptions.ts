@@ -4,7 +4,7 @@ import {
 	type MuscleGroupCategory,
 } from "@/features/exercise-library/lib/muscleGroupCategories";
 
-export interface MuscleCategoryOption {
+interface MuscleCategoryOption {
 	category: MuscleGroupCategory;
 	label: string;
 }

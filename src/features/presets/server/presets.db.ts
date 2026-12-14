@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Array, Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import {
 	MUSCLE_GROUP_CATEGORIES,
@@ -191,14 +191,14 @@ export const presetsDb = Layer.effect(
 				return deleteExercisesQuery(presetId).pipe(withDatabaseError);
 			},
 			insertExercises: ({ presetId, exercises }) => {
-				if (exercises.length === 0) return Effect.void;
-
 				const rows = exercises.map((exercise, position) => ({
 					preset_id: presetId,
 					exercise_id: exercise.exerciseId,
 					position,
 					set_count: exercise.setCount,
 				}));
+
+				if (!Array.isArrayNonEmpty(rows)) return Effect.void;
 
 				return sql`INSERT INTO preset_exercises ${sql.insert(rows)}`.pipe(
 					Effect.asVoid,

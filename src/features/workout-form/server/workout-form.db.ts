@@ -1,6 +1,6 @@
 import "server-only";
 
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Array, Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import type { WorkoutForSave } from "@/features/workout-form/lib/validateWorkout";
 import type { PrSetUpdate } from "@/features/personal-records/server/pr-history.functions";
@@ -109,7 +109,7 @@ export const workoutFormDb = Layer.effect(
 				}));
 
 				return Effect.forEach(
-					chunkRows(rows),
+					Array.chunksOf(rows, BULK_INSERT_CHUNK_SIZE),
 					(chunk) => sql`INSERT INTO workout_exercises ${sql.insert(chunk)}`,
 					{ discard: true },
 				).pipe(withDatabaseError);
@@ -134,7 +134,7 @@ export const workoutFormDb = Layer.effect(
 				);
 
 				return Effect.forEach(
-					chunkRows(rows),
+					Array.chunksOf(rows, BULK_INSERT_CHUNK_SIZE),
 					(chunk) => sql`INSERT INTO workout_sets ${sql.insert(chunk)}`,
 					{ discard: true },
 				).pipe(withDatabaseError);
@@ -222,12 +222,5 @@ export const workoutFormDb = Layer.effect(
 	}),
 );
 
-function chunkRows<A>(rows: A[]) {
-	const chunks: A[][] = [];
-
-	// Nine parameters per set. Keep bulk inserts below PostgreSQL's parameter limit.
-	for (let offset = 0; offset < rows.length; offset += 4000)
-		chunks.push(rows.slice(offset, offset + 4000));
-
-	return chunks;
-}
+// Nine parameters per set. Keep bulk inserts below PostgreSQL's parameter limit.
+const BULK_INSERT_CHUNK_SIZE = 4000;

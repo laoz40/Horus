@@ -144,9 +144,7 @@ function showServiceWorkerNotification(
 
 function showBrowserNotification(options: NotificationOptions) {
 	return Effect.try({
-		try: () => {
-			void new Notification("Rest timer", options);
-		},
+		try: () => new Notification("Rest timer", options),
 		catch: () => ({ reason: "SHOW_FAILED" as const }),
 	});
 }
