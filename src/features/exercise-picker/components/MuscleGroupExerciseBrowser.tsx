@@ -14,7 +14,7 @@ import {
 
 export type PickedExercise = {
 	name: string;
-	muscleGroups?: string[];
+	muscleGroups?: MuscleGroupCategory[];
 };
 
 type CategoryExercise = PickedExercise & {

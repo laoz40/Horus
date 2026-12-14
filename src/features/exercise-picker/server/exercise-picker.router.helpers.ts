@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { MUSCLE_GROUP_CATEGORIES } from "@/features/exercise-library/lib/muscleGroupCategories";
+
+const muscleGroupCategorySchema = z.enum(MUSCLE_GROUP_CATEGORIES);
 
 export const onlineExerciseSearchErrors = {
 	RATE_LIMITED: {
@@ -17,7 +20,7 @@ export const onlineExerciseSuggestionsSchema = z.array(
 			id: z.string(),
 			name: z.string(),
 			normalizedName: z.string(),
-			muscleGroups: z.array(z.string()).optional(),
+			muscleGroups: z.array(muscleGroupCategorySchema),
 		})
 		.strict(),
 );
@@ -26,7 +29,7 @@ const exerciseCatalogItemSchema = z.object({
 	id: z.uuid(),
 	name: z.string(),
 	normalizedName: z.string(),
-	muscleGroups: z.array(z.string()),
+	muscleGroups: z.array(muscleGroupCategorySchema),
 });
 
 export const exerciseCatalogItemsSchema = z.array(exerciseCatalogItemSchema);

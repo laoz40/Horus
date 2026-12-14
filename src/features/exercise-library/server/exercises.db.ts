@@ -2,10 +2,14 @@ import "server-only";
 
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
+import {
+	MUSCLE_GROUP_CATEGORIES,
+	type MuscleGroupCategory,
+} from "@/features/exercise-library/lib/muscleGroupCategories";
 import type { PrHistoryCutoff } from "@/features/personal-records/server/pr-history.functions";
 import { DatabaseError, withDatabaseError } from "@/lib/db/database";
 
-type NamedMuscleGroup = { name: string; normalizedName: string };
+const muscleGroupCategorySchema = Schema.Literals(MUSCLE_GROUP_CATEGORIES);
 
 type NormalizedExerciseName = { name: string; normalizedName: string };
 
@@ -21,13 +25,13 @@ const exerciseRowSchema = Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	normalizedName: Schema.String,
-	muscleGroups: Schema.mutable(Schema.Array(Schema.String)),
+	muscleGroups: Schema.mutable(Schema.Array(muscleGroupCategorySchema)),
 });
 
 const libraryRowSchema = Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
-	muscleGroups: Schema.mutable(Schema.Array(Schema.String)),
+	muscleGroups: Schema.mutable(Schema.Array(muscleGroupCategorySchema)),
 	workoutCount: Schema.Int,
 });
 
@@ -46,10 +50,12 @@ export class ExerciseDb extends Context.Service<
 			name: string;
 			normalizedName: string;
 		}) => Effect.Effect<string | null, DatabaseError>;
-		readonly getMuscleGroupNames: (exerciseId: string) => Effect.Effect<string[], DatabaseError>;
+		readonly getMuscleGroupNames: (
+			exerciseId: string,
+		) => Effect.Effect<MuscleGroupCategory[], DatabaseError>;
 		readonly deleteMuscleGroups: (exerciseId: string) => Effect.Effect<void, DatabaseError>;
 		readonly addMuscleGroups: (
-			groups: readonly (NamedMuscleGroup & { exerciseId: string })[],
+			groups: readonly { exerciseId: string; category: MuscleGroupCategory }[],
 		) => Effect.Effect<void, DatabaseError>;
 		readonly findMergeCutoff: (input: {
 			userId: string;
@@ -85,16 +91,23 @@ export class ExerciseDb extends Context.Service<
 		) => Effect.Effect<UserExerciseLibraryRow[], DatabaseError>;
 		readonly listByCategory: (query: {
 			userId: string;
-			normalizedMuscleNames: string[];
+			category: MuscleGroupCategory;
 		}) => Effect.Effect<
-			Array<{ id: string; name: string; normalizedName: string; muscleGroups: string[] }>,
+			Array<{
+				id: string;
+				name: string;
+				normalizedName: string;
+				muscleGroups: MuscleGroupCategory[];
+			}>,
 			DatabaseError
 		>;
-		readonly searchExercises: (query: {
-			userId: string;
-			normalizedQuery: string;
-		}) => Effect.Effect<
-			Array<{ id: string; name: string; normalizedName: string; muscleGroups: string[] }>,
+		readonly searchExercises: (query: { userId: string; normalizedQuery: string }) => Effect.Effect<
+			Array<{
+				id: string;
+				name: string;
+				normalizedName: string;
+				muscleGroups: MuscleGroupCategory[];
+			}>,
 			DatabaseError
 		>;
 	}
@@ -138,7 +151,7 @@ export const exerciseDb = Layer.effect(
 			getMuscleGroupNames: (exerciseId) => {
 				const getMuscleGroupNamesQuery = SqlSchema.findAll({
 					Request: Schema.String,
-					Result: Schema.Struct({ normalizedName: Schema.String }),
+					Result: Schema.Struct({ normalizedName: muscleGroupCategorySchema }),
 					execute: (id) => sql`
 						SELECT mg.normalized_name AS "normalizedName" FROM exercise_muscle_groups emg
 						JOIN muscle_groups mg ON mg.id = emg.muscle_group_id
@@ -166,12 +179,11 @@ export const exerciseDb = Layer.effect(
 					WITH incoming AS (
 						SELECT * FROM unnest(
 							${groups.map((group) => group.exerciseId)}::uuid[],
-							${groups.map((group) => group.name)}::text[],
-							${groups.map((group) => group.normalizedName)}::text[]
-						) AS rows(exercise_id, name, normalized_name)
+							${groups.map((group) => group.category)}::text[]
+						) AS rows(exercise_id, normalized_name)
 					), upserted_groups AS (
 						INSERT INTO muscle_groups (name, normalized_name)
-						SELECT DISTINCT ON (normalized_name) name, normalized_name FROM incoming
+						SELECT DISTINCT normalized_name, normalized_name FROM incoming
 						WHERE true ON CONFLICT (normalized_name) DO UPDATE
 							SET normalized_name = EXCLUDED.normalized_name
 						RETURNING id, normalized_name
@@ -285,7 +297,7 @@ export const exerciseDb = Layer.effect(
 				const findExercisesByCategory = SqlSchema.findAll({
 					Request: Schema.Struct({
 						userId: Schema.String,
-						normalizedMuscleNames: Schema.mutable(Schema.Array(Schema.String)),
+						category: muscleGroupCategorySchema,
 					}),
 					Result: exerciseRowSchema,
 					execute: (input) => sql`
@@ -295,7 +307,7 @@ export const exerciseDb = Layer.effect(
 					JOIN muscle_groups mg ON mg.id = emg.muscle_group_id
 					WHERE e.user_id = ${input.userId} AND EXISTS (
 						SELECT 1 FROM exercise_muscle_groups filter_emg JOIN muscle_groups filter_mg ON filter_mg.id = filter_emg.muscle_group_id
-						WHERE filter_emg.exercise_id = e.id AND filter_mg.normalized_name = ANY(${input.normalizedMuscleNames}::text[])
+						WHERE filter_emg.exercise_id = e.id AND filter_mg.normalized_name = ${input.category}
 					) GROUP BY e.id ORDER BY e.name ASC
 				`,
 				});

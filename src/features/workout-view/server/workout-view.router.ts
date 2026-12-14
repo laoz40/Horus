@@ -2,6 +2,7 @@ import "server-only";
 
 import { Effect, Layer } from "effect";
 import { z } from "zod";
+import { MUSCLE_GROUP_CATEGORIES } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { sqlClient } from "@/lib/db/sql";
 import { workoutViewDb } from "@/features/workout-view/server/workout-view.db";
 import { logDatabaseError, protectedProcedure } from "@/server/procedures";
@@ -19,7 +20,7 @@ const workoutFormSchema = z.object({
 			exerciseId: z.uuid(),
 			global: z.object({
 				name: z.string(),
-				muscleGroups: z.array(z.string()),
+				muscleGroups: z.array(z.enum(MUSCLE_GROUP_CATEGORIES)),
 			}),
 			difficulty: z.number().optional(),
 			notes: z.string().optional(),

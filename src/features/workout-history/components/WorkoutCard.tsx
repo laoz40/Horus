@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Card from "@/components/Card";
 import type { WorkoutHistoryItem } from "@/features/workout-history/lib/workoutHistoryQuery";
-import { toTitleCase } from "@/features/exercise-picker/lib/convertExerciseData";
+import { CATEGORY_LABELS } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { getRelativeTime } from "@/lib/date";
 import { ShineBorder } from "@/components/ui/shine-border";
 import WorkoutCardStats from "@/features/workout-history/components/WorkoutCardStats";
@@ -16,7 +16,7 @@ interface WorkoutCardProps {
 export default function WorkoutCard({ workout, isPrPending = false }: WorkoutCardProps) {
 	const mapMuscleGroups = workout.muscleGroups
 		.slice(0, 3)
-		.map((muscleGroup) => toTitleCase(muscleGroup));
+		.map((muscleGroup) => CATEGORY_LABELS[muscleGroup]);
 
 	return (
 		<Card className="transition duration-100 hover:bg-card has-[>a:active]:bg-muted has-[>a:hover]:bg-muted motion-safe:has-[>a:active]:scale-95 motion-reduce:transition-none">

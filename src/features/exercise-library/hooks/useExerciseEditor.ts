@@ -8,10 +8,6 @@ import { createStore } from "zustand/vanilla";
 
 import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 import {
-	unionSelectedCategories,
-	writeSelectedCategories,
-} from "@/features/exercise-library/lib/exerciseMuscleCategories";
-import {
 	type ExerciseCatalogItem,
 	type OpenExerciseEditorState,
 	getExerciseEditInitialName,
@@ -163,7 +159,7 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 
 	const saveExercise = useMutation({
 		mutationFn: ({ name, muscleGroups }: Pick<ExerciseEditorStore, "name" | "muscleGroups">) => {
-			const input = { name: name.trim(), muscleGroups: writeSelectedCategories(muscleGroups) };
+			const input = { name: name.trim(), muscleGroups };
 
 			if (editor.state === "create") return orpc.exercises.create.call(input);
 
@@ -212,7 +208,7 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 				const data = await orpc.exercises.update.call({
 					id: existingExercise.id,
 					name: existingExercise.name,
-					muscleGroups: unionSelectedCategories(existingExercise.muscleGroups, muscleGroups),
+					muscleGroups: [...new Set([...existingExercise.muscleGroups, ...muscleGroups])],
 				});
 
 				return data.exercise;
@@ -221,7 +217,7 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 			const data = await orpc.exercises.merge.call({
 				sourceId: editor.exercise.id,
 				targetId: existingExercise.id,
-				sourceMuscleGroups: writeSelectedCategories(muscleGroups),
+				sourceMuscleGroups: muscleGroups,
 			});
 
 			return data.targetExercise;

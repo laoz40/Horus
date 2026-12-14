@@ -2,11 +2,12 @@ import {
 	formatMuscleGroups,
 	formatWorkoutCount,
 } from "@/features/exercise-library/lib/formatExerciseCatalog";
+import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 
 export interface ExerciseListItem {
 	id: string;
 	name: string;
-	muscleGroups: string[];
+	muscleGroups: MuscleGroupCategory[];
 	workoutCount: number;
 }
 

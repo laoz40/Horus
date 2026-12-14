@@ -2,6 +2,7 @@ import "server-only";
 
 import { Effect, Layer } from "effect";
 import { z } from "zod";
+import { MUSCLE_GROUP_CATEGORIES } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { sqlClient } from "@/lib/db/sql";
 import { workoutHistoryDb } from "@/features/workout-history/server/workout-history.db";
 import { prHistoryDb } from "@/features/personal-records/server/pr-history.db";
@@ -42,7 +43,7 @@ const historyItemSchema = z.object({
 	totalVolume: z.number(),
 	totalPrSets: z.number(),
 	exerciseCount: z.number(),
-	muscleGroups: z.array(z.string()),
+	muscleGroups: z.array(z.enum(MUSCLE_GROUP_CATEGORIES)),
 });
 
 const historySchema = z.object({

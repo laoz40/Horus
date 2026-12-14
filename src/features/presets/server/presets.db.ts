@@ -24,7 +24,7 @@ const presetRowSchema = Schema.Struct({
 const presetExerciseRowSchema = Schema.Struct({
 	exerciseId: Schema.String,
 	name: Schema.String,
-	muscleGroups: Schema.mutable(Schema.Array(Schema.String)),
+	muscleGroups: Schema.mutable(Schema.Array(presetIconSchema)),
 	setCount: Schema.Int,
 });
 

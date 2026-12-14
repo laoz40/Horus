@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { MAX_EXERCISE_NAME_LENGTH } from "@/features/exercise-library/lib/exerciseName";
+import { MUSCLE_GROUP_CATEGORIES } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { getCurrentDay } from "@/lib/date";
 import { stripEmptyWorkoutEntries } from "@/features/workout-form/lib/stripEmptyWorkoutEntries";
 
@@ -33,7 +34,7 @@ const GlobalExerciseInputSchema = z.object({
 		.trim()
 		.min(2, EXERCISE_NAME_MIN_MESSAGE)
 		.max(MAX_EXERCISE_NAME_LENGTH, EXERCISE_NAME_MAX_MESSAGE),
-	muscleGroups: z.array(z.string()).optional(),
+	muscleGroups: z.array(z.enum(MUSCLE_GROUP_CATEGORIES)).optional(),
 });
 
 const SetWeightSchema = z.number().nonnegative().max(MAX_SET_WEIGHT, NUMERIC_MAX_MESSAGE);

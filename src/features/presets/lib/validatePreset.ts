@@ -25,7 +25,7 @@ const PresetExerciseInputSchema = z
 				MAX_EXERCISE_NAME_LENGTH,
 				`Exercise name must be ${MAX_EXERCISE_NAME_LENGTH} characters or less.`,
 			),
-		muscleGroups: z.array(z.string()).optional(),
+		muscleGroups: z.array(z.enum(MUSCLE_GROUP_CATEGORIES)).optional(),
 		setCount: z
 			.number()
 			.int()
@@ -70,7 +70,7 @@ const PresetExerciseDetailSchema = z
 	.object({
 		exerciseId: z.uuid(),
 		name: z.string(),
-		muscleGroups: z.array(z.string()),
+		muscleGroups: z.array(z.enum(MUSCLE_GROUP_CATEGORIES)),
 		setCount: z.number().int().min(MIN_PRESET_SET_COUNT).max(MAX_PRESET_SET_COUNT),
 	})
 	.strict();
