@@ -3,9 +3,14 @@ import "server-only";
 import { Data, Effect } from "effect";
 import { z } from "zod";
 
+import {
+	MUSCLE_GROUP_CATEGORIES,
+	type MuscleGroupCategory,
+} from "@/features/exercise-library/lib/muscleGroupCategories";
 import { createSuggestionObject } from "@/features/exercise-picker/lib/convertExerciseData";
 import type { ExerciseSuggestion } from "@/features/exercise-picker/lib/convertExerciseData";
 import { WgerExerciseResponseSchema } from "@/features/exercise-picker/server/wgerTypes";
+import { normalizeName } from "@/lib/normalizeName";
 
 class RateLimitedError extends Data.TaggedError("RATE_LIMITED") {}
 
@@ -80,6 +85,59 @@ const fetchWgerExercises = (query: string) =>
 		),
 	);
 
+const WGER_MUSCLE_TO_CATEGORY = new Map<string, MuscleGroupCategory>([
+	["chest", "chest"],
+	["pectoralis major", "chest"],
+	["back", "back"],
+	["lats", "back"],
+	["latissimus dorsi", "back"],
+	["trapezius", "back"],
+	["shoulders", "shoulders"],
+	["anterior deltoid", "shoulders"],
+	["abs", "core"],
+	["rectus abdominis", "core"],
+	["obliquus externus abdominis", "core"],
+	["biceps", "biceps"],
+	["biceps brachii", "biceps"],
+	["brachialis", "biceps"],
+	["triceps", "triceps"],
+	["triceps brachii", "triceps"],
+	["glutes", "glutes"],
+	["gluteus maximus", "glutes"],
+	["legs", "legs"],
+	["quads", "legs"],
+	["quadriceps femoris", "legs"],
+	["hamstrings", "legs"],
+	["biceps femoris", "legs"],
+	["calves", "legs"],
+	["gastrocnemius", "legs"],
+	["soleus", "legs"],
+]);
+
+function mapWgerLabelToCategory(label: string | null | undefined): MuscleGroupCategory | undefined {
+	if (!label?.trim()) return undefined;
+
+	return WGER_MUSCLE_TO_CATEGORY.get(normalizeName(label));
+}
+
+function mapWgerMuscleGroups(exercise: WgerExercise): MuscleGroupCategory[] {
+	const mapped = new Set<MuscleGroupCategory>();
+
+	for (const muscle of [...(exercise.muscles ?? []), ...(exercise.muscles_secondary ?? [])]) {
+		const category = mapWgerLabelToCategory(muscle.name_en) ?? mapWgerLabelToCategory(muscle.name);
+
+		if (category) mapped.add(category);
+	}
+
+	if (mapped.size === 0) {
+		const fallbackCategory = mapWgerLabelToCategory(exercise.category?.name);
+
+		if (fallbackCategory) mapped.add(fallbackCategory);
+	}
+
+	return MUSCLE_GROUP_CATEGORIES.filter((category) => mapped.has(category));
+}
+
 const convertWgerExercise = (exercise: WgerExercise): ExerciseSuggestion | undefined => {
 	const englishTranslation = exercise.translations?.find(
 		(translation) => translation.language === 2 && translation.name.trim().length > 0,
@@ -91,33 +149,10 @@ const convertWgerExercise = (exercise: WgerExercise): ExerciseSuggestion | undef
 
 	if (!name) return undefined;
 
-	const muscleGroups = [...(exercise.muscles ?? []), ...(exercise.muscles_secondary ?? [])].flatMap(
-		(muscle) => {
-			const muscleName = muscle.name_en ?? muscle.name;
-
-			if (!muscleName?.trim()) {
-				return [];
-			}
-
-			return [muscleName];
-		},
-	);
-
-	const deduplicatedMuscleGroups = Array.from(new Set(muscleGroups));
-
-	let categoryMuscleGroups: string[] | undefined;
-
-	if (exercise.category?.name?.trim()) {
-		categoryMuscleGroups = [exercise.category.name];
-	}
-
-	const fallbackMuscleGroups =
-		deduplicatedMuscleGroups.length > 0 ? deduplicatedMuscleGroups : categoryMuscleGroups;
-
 	return createSuggestionObject({
 		id: String(exercise.id),
 		name,
-		muscleGroups: fallbackMuscleGroups,
+		muscleGroups: mapWgerMuscleGroups(exercise),
 	});
 };
 
