@@ -57,6 +57,7 @@
 		"effect-boundaries/no-internal-runners": "error",
 		"effect-boundaries/no-service-provision": "error",
 		"ts-types/no-intersection-types": "error",
+		"ts-types/no-indexed-return-type": "error",
 		"typescript/consistent-type-definitions": ["error", "interface"],
 		"typescript/no-restricted-types": [
 			"error",
@@ -253,7 +254,8 @@
 				"jsx-a11y/no-noninteractive-element-interactions": "off",
 				"typescript/consistent-type-definitions": "off",
 				"typescript/no-restricted-types": "off",
-				"ts-types/no-intersection-types": "off"
+				"ts-types/no-intersection-types": "off",
+				"ts-types/no-indexed-return-type": "off"
 			}
 		},
 		{
