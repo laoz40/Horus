@@ -21,11 +21,40 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
 
 jobs:
+  e2e-filter:
+    name: Check E2E scope
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+      reason: ${{ steps.filter.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v5
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+        if: github.event_name == 'pull_request'
+
+      - name: Determine whether E2E is needed
+        id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            bun tools/ci/should-run-e2e.ts \
+              --base "${{ github.event.pull_request.base.sha }}" \
+              --head "${{ github.event.pull_request.head.sha }}"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "reason=Event ${{ github.event_name }} always runs E2E." >> "$GITHUB_OUTPUT"
+          fi
+
   # Ephemeral Postgres per PR. Push to production keeps using Production DATABASE_URL.
   # Requires repo secret NEON_API_KEY and variable NEON_PROJECT_ID (Neon GitHub integration sets both).
   database:
     name: Database
-    if: github.event.action != 'closed'
+    needs: e2e-filter
+    if: github.event.action != 'closed' && needs.e2e-filter.outputs.run != 'false'
     runs-on: ubuntu-latest
     environment: Production
     steps:
@@ -86,10 +115,28 @@ jobs:
 
   neon-cleanup:
     name: Delete Neon PR branch
-    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.fork != true
     runs-on: ubuntu-latest
     steps:
+      - name: Check if Neon PR branch exists
+        id: check-branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          BRANCH_NAME: pr-${{ github.event.pull_request.number }}
+        run: |
+          response=$(curl -fsS \
+            -H "Authorization: Bearer $NEON_API_KEY" \
+            -H "Accept: application/json" \
+            "https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches")
+          exists=$(printf '%s' "$response" | jq -rs --arg name "$BRANCH_NAME" 'if length != 1 or (.[0].branches | type) != "array" then error("unexpected Neon API response") else (any(.[0].branches[]; .name == $name) | tostring) end')
+          echo "exists=$exists" >> "$GITHUB_OUTPUT"
+          if [ "$exists" != "true" ]; then
+            echo "No Neon branch named $BRANCH_NAME found; skipping cleanup."
+          fi
+
       - name: Delete Neon branch
+        if: steps.check-branch.outputs.exists == 'true'
         uses: neondatabase/delete-branch-action@v3
         with:
           project_id: ${{ vars.NEON_PROJECT_ID }}
@@ -124,28 +171,50 @@ jobs:
     name: E2E tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: database
-    if: github.event.action != 'closed'
+    needs:
+      - e2e-filter
+      - database
+    if: always() && !cancelled() && github.event.action != 'closed'
     environment: Production
     env:
       CI: true
     steps:
+      - name: Verify upstream E2E prerequisites
+        if: needs.e2e-filter.result != 'success' || (needs.e2e-filter.outputs.run != 'false' && needs.database.result != 'success')
+        run: |
+          echo "Cannot complete E2E checks: e2e-filter=${{ needs.e2e-filter.result }}, database=${{ needs.database.result }}."
+          exit 1
+
+      - name: Report skipped E2E
+        if: needs.e2e-filter.outputs.run == 'false'
+        env:
+          SKIP_REASON: ${{ needs.e2e-filter.outputs.reason }}
+        run: |
+          echo "Skipped E2E tests: $SKIP_REASON"
+          printf 'Skipped E2E tests: %s\n' "$SKIP_REASON" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@v5
+        if: needs.e2e-filter.outputs.run != 'false'
 
       - uses: ./.github/actions/setup-dependencies
+        if: needs.e2e-filter.outputs.run != 'false'
 
       - name: Install Playwright browsers
+        if: needs.e2e-filter.outputs.run != 'false'
         run: bun run playwright install --with-deps chromium
 
       - name: Download database URL
+        if: needs.e2e-filter.outputs.run != 'false'
         uses: actions/download-artifact@v5
         with:
           name: database-url
 
       - name: Set DATABASE_URL
+        if: needs.e2e-filter.outputs.run != 'false'
         run: echo "DATABASE_URL=$(cat database-url.txt)" >> "$GITHUB_ENV"
 
       - name: Write .env.local for tests
+        if: needs.e2e-filter.outputs.run != 'false'
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM_EMAIL: ${{ vars.RESEND_FROM_EMAIL }}
@@ -179,6 +248,7 @@ jobs:
           } > .env.local
 
       - name: Cache Next.js build
+        if: needs.e2e-filter.outputs.run != 'false'
         uses: actions/cache@v4
         with:
           path: .next/cache
@@ -187,10 +257,12 @@ jobs:
             ${{ runner.os }}-${{ runner.arch }}-nextjs-e2e-${{ hashFiles('bun.lock') }}-
 
       - name: Build app for E2E
+        if: needs.e2e-filter.outputs.run != 'false'
         run: |
           bun run build
 
       - name: Run Playwright tests
+        if: needs.e2e-filter.outputs.run != 'false'
         run: |
           bun run start &
           server_pid=$!
@@ -218,7 +290,7 @@ jobs:
           exit "$test_status"
 
       - name: Upload Playwright report
-        if: failure()
+        if: failure() && needs.e2e-filter.outputs.run != 'false' && needs.database.result == 'success'
         uses: actions/upload-artifact@v5
         with:
           name: playwright-report
