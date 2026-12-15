@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Card from "@/components/Card";
-import type { WorkoutHistoryItem } from "@/features/workout-history/lib/workoutHistoryQuery";
+import type { WorkoutHistoryItem } from "@/features/workout-history/server/workout-history.router";
 import { CATEGORY_LABELS } from "@/features/exercise-library/lib/muscleGroupCategories";
 import { getRelativeTime } from "@/lib/date";
 import { ShineBorder } from "@/components/ui/shine-border";

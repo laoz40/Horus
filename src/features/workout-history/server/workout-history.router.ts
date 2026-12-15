@@ -46,6 +46,8 @@ const historyItemSchema = z.object({
 	muscleGroups: z.array(z.enum(MUSCLE_GROUP_CATEGORIES)),
 });
 
+export type WorkoutHistoryItem = z.infer<typeof historyItemSchema>;
+
 const historySchema = z.object({
 	items: z.array(historyItemSchema),
 	nextOffset: z.number().int().nonnegative().nullable(),
