@@ -4,13 +4,20 @@ import type { ReactElement, ReactNode } from "react";
 import { catchError, type ErrorInfo } from "next/error";
 import { Button } from "@/components/ui/button";
 
-interface ErrorBoundaryProps {
+interface ErrorBoundaryFallbackProps {
 	// Renders the boundary's fallback instead of the default one,
 	// e.g. to show an error-specific message.
 	fallback?: (errorInfo: ErrorInfo) => ReactNode;
 }
 
-function ErrorBoundaryFallback({ fallback }: ErrorBoundaryProps, errorInfo: ErrorInfo): ReactNode {
+interface ErrorBoundaryProps extends ErrorBoundaryFallbackProps {
+	children: ReactNode;
+}
+
+function ErrorBoundaryFallback(
+	{ fallback }: ErrorBoundaryFallbackProps,
+	errorInfo: ErrorInfo,
+): ReactNode {
 	if (fallback) {
 		return fallback(errorInfo);
 	}
@@ -30,9 +37,6 @@ function ErrorBoundaryFallback({ fallback }: ErrorBoundaryProps, errorInfo: Erro
 
 const CatchErrorBoundary = catchError(ErrorBoundaryFallback);
 
-export default function ErrorBoundary({
-	children,
-	fallback,
-}: ErrorBoundaryProps & { children: ReactNode }): ReactElement {
+export default function ErrorBoundary({ children, fallback }: ErrorBoundaryProps): ReactElement {
 	return <CatchErrorBoundary fallback={fallback}>{children}</CatchErrorBoundary>;
 }

@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 import type { WorkoutForSave } from "@/features/workout-form/lib/validateWorkout";
 import { orpc } from "@/lib/orpc/client";
 
@@ -100,10 +101,13 @@ function changeCachedWorkout({
 	return previousWorkout;
 }
 
-type WorkoutEditSummary = Pick<
-	WorkoutHistoryItem,
-	"name" | "durationSeconds" | "totalVolume" | "exerciseCount" | "muscleGroups"
->;
+interface WorkoutEditSummary {
+	name: string;
+	durationSeconds: number | null;
+	totalVolume: number;
+	exerciseCount: number;
+	muscleGroups: MuscleGroupCategory[];
+}
 
 function summarizeWorkoutEdit(workout: WorkoutForSave): WorkoutEditSummary {
 	const totalVolume = workout.exercises.reduce(

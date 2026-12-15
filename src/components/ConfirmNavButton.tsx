@@ -7,9 +7,10 @@ import { cn } from "@/lib/utils";
 const confirmNavTriggerClassName =
 	"inline-flex shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
 
-type ConfirmNavButtonProps = Omit<ComponentProps<"button">, "children"> & {
+interface ConfirmNavButtonProps extends ComponentProps<"button"> {
+	children?: never;
 	isPending?: boolean;
-};
+}
 
 function ConfirmNavIcon({ isPending }: { isPending: boolean }): ReactElement {
 	if (isPending) {

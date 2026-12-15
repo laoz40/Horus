@@ -4,8 +4,12 @@ import type { Workout } from "@/features/workout-form/lib/validateWorkout";
 import WorkoutCardStats from "@/features/workout-history/components/WorkoutCardStats";
 import { formatWorkoutDate } from "@/lib/date";
 
+export interface WorkoutViewData extends Workout {
+	createdAt: number;
+}
+
 interface WorkoutViewSummaryProps {
-	workout: Workout & { createdAt: number };
+	workout: WorkoutViewData;
 }
 
 function getWorkoutViewStats(workout: Workout) {

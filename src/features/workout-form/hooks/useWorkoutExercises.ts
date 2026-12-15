@@ -8,10 +8,11 @@ interface UseWorkoutExercisesProps {
 	control: Control<Workout>;
 }
 
-interface UseWorkoutExercisesReturn extends Pick<
-	UseFieldArrayReturn<Workout, "exercises">,
-	"fields" | "remove"
-> {
+type ExerciseFieldArray = UseFieldArrayReturn<Workout, "exercises">;
+
+interface UseWorkoutExercisesReturn {
+	fields: ExerciseFieldArray["fields"];
+	remove: ExerciseFieldArray["remove"];
 	handleAddExercise: () => void;
 }
 

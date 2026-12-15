@@ -6,12 +6,13 @@ import type { ReactElement } from "react";
 
 import { BackNavButton } from "@/components/BackNavButton";
 import { Button } from "@/components/ui/button";
-import type { Workout } from "@/features/workout-form/lib/validateWorkout";
 import ExerciseViewSection from "@/features/workout-view/components/ExerciseViewSection";
-import WorkoutViewSummary from "@/features/workout-view/components/WorkoutViewSummary";
+import WorkoutViewSummary, {
+	type WorkoutViewData,
+} from "@/features/workout-view/components/WorkoutViewSummary";
 
 interface WorkoutViewProps {
-	workout: Workout & { createdAt: number };
+	workout: WorkoutViewData;
 	workoutId: string;
 }
 

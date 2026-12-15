@@ -12,14 +12,14 @@ import {
 	type MuscleGroupCategory,
 } from "@/features/exercise-library/lib/muscleGroupCategories";
 
-export type PickedExercise = {
+export interface PickedExercise {
 	name: string;
 	muscleGroups?: MuscleGroupCategory[];
-};
+}
 
-type CategoryExercise = PickedExercise & {
+interface CategoryExercise extends PickedExercise {
 	normalizedName: string;
-};
+}
 
 function ExerciseMuscleGroupList({
 	exercises,
