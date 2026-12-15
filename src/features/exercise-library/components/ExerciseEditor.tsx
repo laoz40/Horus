@@ -43,10 +43,11 @@ interface ExerciseEditorStoreProps {
 	store: ExerciseEditorStoreApi;
 }
 
-function ExerciseEditDeleteButton({
-	store,
-	editor,
-}: ExerciseEditorStoreProps & { editor: Extract<OpenExerciseEditorState, { state: "edit" }> }) {
+interface ExerciseEditDeleteButtonProps extends ExerciseEditorStoreProps {
+	editor: Extract<OpenExerciseEditorState, { state: "edit" }>;
+}
+
+function ExerciseEditDeleteButton({ store, editor }: ExerciseEditDeleteButtonProps) {
 	const isDeleting = useStore(store, (s) => s.state.state === "deleting");
 
 	const isBusy = useStore(
@@ -141,10 +142,11 @@ function ExerciseEditSaveButton({ store }: ExerciseEditorStoreProps) {
 	);
 }
 
-function ExerciseEditMergeDialog({
-	store,
-	editor,
-}: ExerciseEditorStoreProps & { editor: OpenExerciseEditorState }) {
+interface ExerciseEditMergeDialogProps extends ExerciseEditorStoreProps {
+	editor: OpenExerciseEditorState;
+}
+
+function ExerciseEditMergeDialog({ store, editor }: ExerciseEditMergeDialogProps) {
 	const state = useStore(store, (s) => s.state);
 
 	const sourceName = useStore(store, (s) => {

@@ -40,14 +40,17 @@ export function exerciseWeightProgressionSince(range: ExerciseWeightProgressionR
 	}
 }
 
-export interface ExerciseWeightProgressionPoint {
+interface RawExerciseWeightProgressionPoint {
 	weekStartMs: number;
 	maxWeight: number;
+}
+
+export interface ExerciseWeightProgressionPoint extends RawExerciseWeightProgressionPoint {
 	isPeriodPeak: boolean;
 }
 
 export function markExerciseWeightProgressionPeriodPeaks(
-	points: Omit<ExerciseWeightProgressionPoint, "isPeriodPeak">[],
+	points: RawExerciseWeightProgressionPoint[],
 ): ExerciseWeightProgressionPoint[] {
 	if (points.length === 0) {
 		return [];

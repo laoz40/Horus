@@ -1,6 +1,8 @@
 import type { IconProps } from "@tabler/icons-react";
 
-type IconChartBarPopularFilledProps = IconProps & { ref?: React.Ref<SVGSVGElement> };
+interface IconChartBarPopularFilledProps extends IconProps {
+	ref?: React.Ref<SVGSVGElement>;
+}
 
 export function IconChartBarPopularFilled({
 	size = 24,

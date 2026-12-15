@@ -12,7 +12,11 @@ export type ExerciseMuscleGroupPromptState =
 	| { kind: "checking-exercises" }
 	| { kind: "selecting-muscle-groups"; names: string[] };
 
-type PromptExercise = { name: string; muscleGroups?: MuscleGroupCategory[]; exerciseId?: string };
+interface PromptExercise {
+	name: string;
+	muscleGroups?: MuscleGroupCategory[];
+	exerciseId?: string;
+}
 
 type ContinueWithChoices = (choices: ExerciseMuscleGroupChoices) => void;
 

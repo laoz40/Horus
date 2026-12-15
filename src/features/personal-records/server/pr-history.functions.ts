@@ -7,12 +7,14 @@ export interface ExercisePrs {
 	highestBodyweightReps: number;
 }
 
-export type ExercisePrRow = ExercisePrs & { exerciseId: string };
+export interface ExercisePrRow extends ExercisePrs {
+	exerciseId: string;
+}
 
-export type PrHistoryCutoff = {
+export interface PrHistoryCutoff {
 	workoutId: string;
 	createdAt: Date;
-};
+}
 
 interface PrSet {
 	weight: number;

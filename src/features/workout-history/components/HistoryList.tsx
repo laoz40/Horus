@@ -1,6 +1,6 @@
 "use client";
 
-import type { WorkoutHistoryItem } from "@/features/workout-history/lib/workoutHistoryQuery";
+import type { WorkoutHistoryItem } from "@/features/workout-history/server/workout-history.router";
 
 import WorkoutCard from "@/features/workout-history/components/WorkoutCard";
 import { WorkoutCardSkeletonList } from "@/features/workout-history/components/HistoryWorkoutCardSkeleton";

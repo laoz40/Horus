@@ -1,6 +1,8 @@
 import type { IconProps } from "@tabler/icons-react";
 
-type IconWeightFilledProps = IconProps & { ref?: React.Ref<SVGSVGElement> };
+interface IconWeightFilledProps extends IconProps {
+	ref?: React.Ref<SVGSVGElement>;
+}
 
 export function IconWeightFilled({
 	size = 24,

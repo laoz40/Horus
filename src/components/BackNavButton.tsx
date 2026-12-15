@@ -8,13 +8,15 @@ import { cn } from "@/lib/utils";
 const backNavTriggerClassName =
 	"inline-flex shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
 
-type BackNavLinkProps = Omit<ComponentProps<typeof Link>, "children"> & {
+interface BackNavLinkProps extends ComponentProps<typeof Link> {
+	children?: never;
 	href: string;
-};
+}
 
-type BackNavButtonElementProps = Omit<ComponentProps<"button">, "children"> & {
+interface BackNavButtonElementProps extends ComponentProps<"button"> {
+	children?: never;
 	href?: never;
-};
+}
 
 type BackNavButtonProps = BackNavLinkProps | BackNavButtonElementProps;
 

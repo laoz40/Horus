@@ -11,7 +11,10 @@ import { DatabaseError, withDatabaseError } from "@/lib/db/database";
 
 const muscleGroupCategorySchema = Schema.Literals(MUSCLE_GROUP_CATEGORIES);
 
-type NormalizedExerciseName = { name: string; normalizedName: string };
+interface NormalizedExerciseName {
+	name: string;
+	normalizedName: string;
+}
 
 const ownedExerciseSchema = Schema.Struct({ userId: Schema.String, exerciseId: Schema.String });
 

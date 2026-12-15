@@ -4,7 +4,9 @@ import { showErrorToast } from "@/lib/toastMessages";
 
 const REST_TIMER_NOTIFICATIONS_STORAGE_KEY = "rest-timer-notifications-enabled";
 
-type LocalStorageError = { reason: "UNAVAILABLE" };
+interface LocalStorageError {
+	reason: "UNAVAILABLE";
+}
 
 export function readRestTimerNotificationsEnabled(): boolean {
 	const readPreference = Effect.try({

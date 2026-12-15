@@ -62,12 +62,15 @@ type ExerciseEditOperation =
 	| { state: "confirmingMerge"; existingExercise: ExerciseCatalogItem }
 	| { state: "merging"; existingExercise: ExerciseCatalogItem };
 
-type ExerciseEditorStore = {
-	state: ExerciseEditOperation;
+interface ExerciseDraft {
 	name: string;
 	muscleGroups: MuscleGroupCategory[];
+}
+
+interface ExerciseEditorStore extends ExerciseDraft {
+	state: ExerciseEditOperation;
 	send: (event: ExerciseEditorEvent) => void;
-};
+}
 
 interface UseExerciseEditorOptions {
 	editor: OpenExerciseEditorState;
@@ -158,7 +161,7 @@ export function useExerciseEditor({ editor, onClose }: UseExerciseEditorOptions)
 	const queryClient = useQueryClient();
 
 	const saveExercise = useMutation({
-		mutationFn: ({ name, muscleGroups }: Pick<ExerciseEditorStore, "name" | "muscleGroups">) => {
+		mutationFn: ({ name, muscleGroups }: ExerciseDraft) => {
 			const input = { name: name.trim(), muscleGroups };
 
 			if (editor.state === "create") return orpc.exercises.create.call(input);

@@ -5,14 +5,13 @@ import { ThemeProvider } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { themeProviderProps } from "@/lib/theme";
 
+interface NextError extends Error {
+	digest?: string;
+}
+
 // Replaces the root layout when the error escapes every other boundary,
 // so it must render its own <html>/<body>.
-export default function GlobalError({
-	retry,
-}: {
-	error: Error & { digest?: string };
-	retry: () => void;
-}) {
+export default function GlobalError({ retry }: { error: NextError; retry: () => void }) {
 	return (
 		<html
 			lang="en"

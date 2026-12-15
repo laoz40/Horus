@@ -11,7 +11,8 @@
 		{ "name": "anti-slop-effect", "specifier": "./tools/oxlint/anti-slop/effect/index.ts" },
 		{ "name": "effect-router", "specifier": "./tools/oxlint/effect-router/index.ts" },
 		{ "name": "effect-db", "specifier": "./tools/oxlint/effect-db/index.ts" },
-		{ "name": "effect-boundaries", "specifier": "./tools/oxlint/effect-boundaries/index.ts" }
+		{ "name": "effect-boundaries", "specifier": "./tools/oxlint/effect-boundaries/index.ts" },
+		{ "name": "ts-types", "specifier": "./tools/oxlint/ts-types/index.ts" }
 	],
 	"categories": {
 		"correctness": "error",
@@ -55,6 +56,22 @@
 		"effect-db/no-workflow-failures-in-db": "error",
 		"effect-boundaries/no-internal-runners": "error",
 		"effect-boundaries/no-service-provision": "error",
+		"ts-types/no-intersection-types": "error",
+		"ts-types/no-indexed-return-type": "error",
+		"typescript/consistent-type-definitions": ["error", "interface"],
+		"typescript/no-restricted-types": [
+			"error",
+			{
+				"types": {
+					"Pick": {
+						"message": "Avoid `Pick<T, K>`. Build interfaces upward with `extends`, write a small standalone consumer `interface` for helpers, or compose Effect schemas upward."
+					},
+					"Omit": {
+						"message": "Avoid `Omit<T, K>`. Build interfaces upward with `extends`, write a small standalone consumer `interface` for helpers, or compose Effect schemas upward."
+					}
+				}
+			}
+		],
 
 		"anti-slop/no-chained-type-assertions": "error",
 		"anti-slop/no-unknown-parameters": "error",
@@ -234,7 +251,11 @@
 				"shadcn/no-unknown-classes": "off",
 				"shadcn/require-static-classes": "off",
 				"jsx-a11y/no-noninteractive-tabindex": "off",
-				"jsx-a11y/no-noninteractive-element-interactions": "off"
+				"jsx-a11y/no-noninteractive-element-interactions": "off",
+				"typescript/consistent-type-definitions": "off",
+				"typescript/no-restricted-types": "off",
+				"ts-types/no-intersection-types": "off",
+				"ts-types/no-indexed-return-type": "off"
 			}
 		},
 		{

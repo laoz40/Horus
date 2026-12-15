@@ -1,5 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 import type { WorkoutForSave } from "@/features/workout-form/lib/validateWorkout";
+import type { WorkoutHistoryItem } from "@/features/workout-history/server/workout-history.router";
 import { orpc } from "@/lib/orpc/client";
 
 export const WORKOUTS_PER_PAGE = 7;
@@ -11,10 +13,6 @@ export const workoutHistoryQueryOptions = orpc.workouts.list.infiniteOptions({
 	select: (history) => history.pages.flatMap((page) => page.items),
 	throwOnError: true,
 });
-
-export type WorkoutHistoryItem = Awaited<
-	ReturnType<typeof orpc.workouts.list.call>
->["items"][number];
 
 const historyQuery = { queryKey: workoutHistoryQueryOptions.queryKey, exact: true };
 
@@ -100,10 +98,13 @@ function changeCachedWorkout({
 	return previousWorkout;
 }
 
-type WorkoutEditSummary = Pick<
-	WorkoutHistoryItem,
-	"name" | "durationSeconds" | "totalVolume" | "exerciseCount" | "muscleGroups"
->;
+interface WorkoutEditSummary {
+	name: string;
+	durationSeconds: number | null;
+	totalVolume: number;
+	exerciseCount: number;
+	muscleGroups: MuscleGroupCategory[];
+}
 
 function summarizeWorkoutEdit(workout: WorkoutForSave): WorkoutEditSummary {
 	const totalVolume = workout.exercises.reduce(

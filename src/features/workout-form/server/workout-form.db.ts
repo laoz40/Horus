@@ -6,16 +6,20 @@ import type { WorkoutForSave } from "@/features/workout-form/lib/validateWorkout
 import type { PrSetUpdate } from "@/features/personal-records/server/pr-history.functions";
 import { DatabaseError, withDatabaseError } from "@/lib/db/database";
 
-export type WorkoutExerciseWithDatabaseId = WorkoutForSave["exercises"][number] & {
-	exerciseId: string;
-};
+type WorkoutExerciseForSave = WorkoutForSave["exercises"][number];
 
-type WorkoutWriteInput = {
+export interface WorkoutExerciseWithDatabaseId extends WorkoutExerciseForSave {
+	exerciseId: string;
+}
+
+interface WorkoutWriteInput {
 	userId: string;
 	workout: WorkoutForSave;
-};
+}
 
-export type WorkoutUpdateInput = WorkoutWriteInput & { workoutId: string };
+export interface WorkoutUpdateInput extends WorkoutWriteInput {
+	workoutId: string;
+}
 
 const storedWorkoutExerciseSchema = Schema.Struct({
 	id: Schema.String,

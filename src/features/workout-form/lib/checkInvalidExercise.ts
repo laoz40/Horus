@@ -2,19 +2,19 @@ import type { FieldErrors } from "react-hook-form";
 
 import type { Workout } from "@/features/workout-form/lib/validateWorkout";
 
-type ExerciseFieldErrors = {
+interface ExerciseSetsFieldErrors extends Array<{ reps?: unknown }> {
+	message?: unknown;
+	root?: {
+		message?: unknown;
+	};
+}
+
+interface ExerciseFieldErrors {
 	global?: {
 		name?: unknown;
 	};
-	sets?: Array<{
-		reps?: unknown;
-	}> & {
-		message?: unknown;
-		root?: {
-			message?: unknown;
-		};
-	};
-};
+	sets?: ExerciseSetsFieldErrors;
+}
 
 const exerciseHasValidationError = (error: ExerciseFieldErrors): boolean => {
 	if (error.global?.name) return true;

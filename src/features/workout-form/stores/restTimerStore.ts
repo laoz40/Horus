@@ -15,10 +15,10 @@ type RestTimerEvent =
 	| { event: "SET_REST_TIMER_DRAWER_OPEN"; open: boolean }
 	| { event: "FINISH_REST_TIMER" };
 
-type RestTimerStoreState = {
+interface RestTimerStoreState {
 	restTimer: RestTimerState;
 	send: (event: RestTimerEvent) => void;
-};
+}
 
 export const createRestTimerStore = () => {
 	let stopReminders: (() => void) | undefined;

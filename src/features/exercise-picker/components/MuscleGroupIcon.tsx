@@ -1,10 +1,10 @@
 import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 
-type MuscleIconGeometry = {
+interface MuscleIconGeometry {
 	outline: string;
 	fills: readonly string[];
 	mirroredFills: readonly string[];
-};
+}
 
 const TORSO_OUTLINE =
 	"M 13.6,3.61 C 14.97,3.93 17.03,3.93 18.4,3.61 Q 19.6,3.1 20.28,4.22 C 21.36,5.45 23.2,5.94 25.1,6.5 C 27.41,7.15 28.62,9 28.62,11.57 Q 28.6,12.2 28.01,12.41 C 26.29,13.14 25.34,14.75 24.8,17 C 24,20 22.6,22.2 22.4,25.6 C 22.3,27 21.4,27.5 20,27.8 C 17.4,28.3 14.6,28.3 12,27.8 C 10.6,27.5 9.7,27 9.6,25.6 C 9.4,22.2 8,20 7.2,17 C 6.66,14.75 5.71,13.14 3.99,12.41 Q 3.4,12.2 3.38,11.57 C 3.38,9 4.59,7.15 6.9,6.5 C 8.8,5.94 10.64,5.45 11.72,4.22 Q 12.4,3.1 13.6,3.61 Z";

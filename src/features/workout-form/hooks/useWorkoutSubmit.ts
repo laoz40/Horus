@@ -14,10 +14,15 @@ import { normalizeName } from "@/lib/normalizeName";
 import { orpc } from "@/lib/orpc/client";
 import { showErrorToast, showWorkoutSaveToast } from "@/lib/toastMessages";
 
+interface WorkoutFormMethods {
+	getValues: UseFormReturn<Workout>["getValues"];
+	setValue: UseFormReturn<Workout>["setValue"];
+}
+
 interface UseWorkoutSubmitProps {
 	startedAtMs: number;
 	mode: WorkoutFormMode;
-	methods: Pick<UseFormReturn<Workout>, "getValues" | "setValue">;
+	methods: WorkoutFormMethods;
 }
 
 type WorkoutSubmissionEvent =

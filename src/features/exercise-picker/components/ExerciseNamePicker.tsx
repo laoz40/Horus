@@ -37,12 +37,14 @@ function getSearchLabel(isDbSearchLoading: boolean, isOnlineSearchLoading: boole
 	return "Search Online";
 }
 
+interface ExerciseNamePickerField extends ExerciseAutocompleteState {
+	inputRef?: (element: HTMLInputElement | null) => void;
+	name?: string;
+	onBlur?: () => void;
+}
+
 interface ExerciseNamePickerProps {
-	picker: ExerciseAutocompleteState & {
-		inputRef?: (element: HTMLInputElement | null) => void;
-		name?: string;
-		onBlur?: () => void;
-	};
+	picker: ExerciseNamePickerField;
 	error?: string;
 	children: ReactNode;
 }

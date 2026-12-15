@@ -21,10 +21,10 @@ import {
 	validateUniqueWorkoutChildIds,
 } from "@/features/workout-form/server/workout-form.functions";
 
-type WorkoutSaveInput = {
+interface WorkoutSaveInput {
 	userId: string;
 	workout: WorkoutForSave;
-};
+}
 
 const createMissingExercisesAndAttachIds = (input: {
 	userId: string;
@@ -126,7 +126,7 @@ const updateWorkoutAndRecalculatePrs = (updateInput: WorkoutUpdateInput) =>
 		}),
 	);
 
-export const updateWorkout = (updateInput: WorkoutSaveInput & { workoutId: string }) =>
+export const updateWorkout = (updateInput: WorkoutUpdateInput) =>
 	Effect.gen(function* () {
 		yield* validateUniqueWorkoutChildIds(updateInput.workout);
 		const workoutId = yield* updateWorkoutAndRecalculatePrs(updateInput);
