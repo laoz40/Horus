@@ -11,10 +11,10 @@ type ExerciseSelectionEvent =
 	| { event: "SELECT_EXERCISE_AFTER_DELETION"; exerciseId: string | null }
 	| { event: "RESET" };
 
-type ExerciseSelectionStoreState = {
+interface ExerciseSelectionStoreState {
 	state: State;
 	send: (event: ExerciseSelectionEvent) => void;
-};
+}
 
 export const selectSelectedExerciseId = (
 	store: ExerciseSelectionStoreState,

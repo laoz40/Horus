@@ -3,9 +3,9 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { ExerciseCatalogItem } from "@/features/exercise-library/lib/exerciseEditor";
 import { orpc } from "@/lib/orpc/client";
 
-type ExerciseListData = {
+interface ExerciseListData {
 	exercises: ExerciseCatalogItem[];
-};
+}
 
 function sortExercisesByName(exercises: ExerciseCatalogItem[]) {
 	return exercises.toSorted((left, right) => left.name.localeCompare(right.name));

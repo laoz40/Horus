@@ -3,10 +3,10 @@ import "server-only";
 import { Effect } from "effect";
 import { DashboardDb } from "@/features/dashboard/server/dashboard.db";
 
-type YearInTrainingQuery = {
+interface YearInTrainingQuery {
 	userId: string;
 	year: number;
-};
+}
 
 export const getYearInTraining = ({ userId, year }: YearInTrainingQuery) =>
 	Effect.gen(function* () {

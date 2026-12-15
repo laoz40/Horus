@@ -9,10 +9,10 @@ import TrainingYearSelector from "@/features/dashboard/components/TrainingYearSe
 import { orpc } from "@/lib/orpc/client";
 import { useDashboardUserId } from "@/features/dashboard/hooks/useDashboardSession";
 
-type HeatmapValue = {
+interface HeatmapValue {
 	date: string;
 	count: number;
-};
+}
 
 type YearInTrainingState =
 	| { kind: "loading" }
@@ -21,10 +21,10 @@ type YearInTrainingState =
 
 const emptyText = "Your consistency map starts with your next workout.";
 
-type DashboardYearInTrainingSectionProps = {
+interface DashboardYearInTrainingSectionProps {
 	userId: string | null;
 	currentYear: number;
-};
+}
 
 export default function DashboardYearInTrainingSection(props: DashboardYearInTrainingSectionProps) {
 	return (
