@@ -40,7 +40,7 @@ export function checkCompletedSetPr(
 
 const personalRecordEntries: {
 	type: SetPrType;
-	key: keyof Pick<ExercisePersonalRecordsRow, "weight" | "volume" | "bodyweightReps">;
+	key: "weight" | "volume" | "bodyweightReps";
 }[] = [
 	{ type: "weight", key: "weight" },
 	{ type: "volume", key: "volume" },

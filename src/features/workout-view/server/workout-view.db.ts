@@ -25,24 +25,36 @@ const exerciseRowSchema = Schema.Struct({
 	notes: Schema.String,
 });
 
-const setRowSchema = Schema.Struct({
+const workoutSetFields = {
 	id: Schema.String,
-	workoutExerciseId: Schema.String,
 	weight: Schema.Finite,
 	reps: Schema.Finite,
 	completed: Schema.Boolean,
 	isWeightPr: Schema.Boolean,
 	isVolumePr: Schema.Boolean,
 	isBodyweightRepsPr: Schema.Boolean,
+};
+
+const workoutSetSchema = Schema.Struct(workoutSetFields);
+
+const setRowSchema = Schema.Struct({
+	...workoutSetFields,
+	workoutExerciseId: Schema.String,
 });
 
-export type WorkoutForEdit = typeof workoutRowSchema.Type & {
-	exercises: Array<
-		typeof exerciseRowSchema.Type & {
-			sets: Array<Omit<typeof setRowSchema.Type, "workoutExerciseId">>;
-		}
-	>;
-};
+type WorkoutRow = typeof workoutRowSchema.Type;
+
+type ExerciseRow = typeof exerciseRowSchema.Type;
+
+type WorkoutSet = typeof workoutSetSchema.Type;
+
+interface WorkoutExerciseForEdit extends ExerciseRow {
+	sets: WorkoutSet[];
+}
+
+export interface WorkoutForEdit extends WorkoutRow {
+	exercises: WorkoutExerciseForEdit[];
+}
 
 export class WorkoutViewDb extends Context.Service<
 	WorkoutViewDb,

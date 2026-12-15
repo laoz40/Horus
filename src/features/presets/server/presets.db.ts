@@ -30,14 +30,14 @@ const presetExerciseRowSchema = Schema.Struct({
 
 type StoredPreset = typeof presetRowSchema.Type;
 
-type StoredPresetDetail = StoredPreset & {
+interface StoredPresetDetail extends StoredPreset {
 	exercises: Array<typeof presetExerciseRowSchema.Type>;
-};
+}
 
-type PresetExerciseWriteRow = {
+interface PresetExerciseWriteRow {
 	exerciseId: string;
 	setCount: number;
-};
+}
 
 export class PresetsDb extends Context.Service<
 	PresetsDb,

@@ -43,10 +43,12 @@ export function buildNewWorkoutPrSets(
 	);
 }
 
-type WorkoutSetForComparison = Pick<
-	StoredWorkoutExercise["sets"][number],
-	"id" | "weight" | "reps" | "completed"
->;
+interface WorkoutSetForComparison {
+	id: string;
+	weight: number;
+	reps: number;
+	completed: boolean;
+}
 
 function haveSameSets(previous: WorkoutSetForComparison[], current: WorkoutSetForComparison[]) {
 	return (

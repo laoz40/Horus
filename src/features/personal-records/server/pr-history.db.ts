@@ -10,11 +10,18 @@ import type {
 	PrSetUpdate,
 } from "@/features/personal-records/server/pr-history.functions";
 
-type HistoryQuery = {
+interface ExerciseHistoryQuery {
 	userId: string;
 	exerciseIds: string[];
+}
+
+interface PreviousPrsQuery extends ExerciseHistoryQuery {
+	cutoff?: PrHistoryCutoff;
+}
+
+interface HistoryQuery extends ExerciseHistoryQuery {
 	cutoff: PrHistoryCutoff;
-};
+}
 
 const SET_PR_STATUSES_CHUNK_SIZE = 4000;
 
@@ -66,7 +73,7 @@ export class PrHistoryDb extends Context.Service<
 	PrHistoryDb,
 	{
 		readonly getPreviousPrs: (
-			query: Omit<HistoryQuery, "cutoff"> & { cutoff?: PrHistoryCutoff },
+			query: PreviousPrsQuery,
 		) => Effect.Effect<ExercisePrRow[], DatabaseError>;
 		readonly getAffectedSets: (query: HistoryQuery) => Effect.Effect<PrHistorySet[], DatabaseError>;
 		readonly updateSetStatuses: (statuses: PrSetUpdate[]) => Effect.Effect<void, DatabaseError>;
