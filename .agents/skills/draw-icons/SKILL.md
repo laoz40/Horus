@@ -1,5 +1,6 @@
 ---
 name: draw-icons
+disable-model-invocation: true
 description: Design and generate custom SVG icons that fit the product they live in — consistent across the whole set — and wire them into the product's UI. Use this skill whenever the user wants icons for their app or a part of it (sidebar, tab bar, toolbar, settings), a custom icon set (outline, duotone or filled), an icon for a product-specific concept, or to change, replace or redraw existing icons (a better metaphor, a fix, the whole set) — even if they just say "make an icon for X", "we need icons for the sidebar", or "draw a ___ icon". Also use it to set up or edit a project's icons.yaml.
 ---
 
