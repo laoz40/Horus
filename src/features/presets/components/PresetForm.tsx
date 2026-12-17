@@ -223,7 +223,7 @@ function PresetExerciseCard({
 }
 
 export default function PresetForm({ mode }: { mode: PresetFormMode }) {
-	const { state, isBusy, muscleGroupPrompt, send } = usePresetForm(mode);
+	const { state, isBusy, send } = usePresetForm(mode);
 
 	const activeCard = state.exercises.find((item) => item.id === state.activePickerCardId);
 
@@ -281,12 +281,13 @@ export default function PresetForm({ mode }: { mode: PresetFormMode }) {
 					send({ event: "SELECT_EXERCISE", cardId: state.activePickerCardId, exercise });
 				}}
 			/>
-			{muscleGroupPrompt.state.kind !== "idle" && (
+			{(state.submission.kind === "checkingMuscleGroups" ||
+				state.submission.kind === "selectingMuscleGroups") && (
 				<ExerciseMuscleGroupsDialog
-					state={muscleGroupPrompt.state}
+					state={state.submission}
 					confirmLabel="Save preset"
-					onCancel={() => muscleGroupPrompt.send({ event: "CANCEL" })}
-					onConfirm={(choices) => muscleGroupPrompt.send({ event: "CONFIRM", choices })}
+					onCancel={() => send({ event: "CANCEL_MUSCLE_GROUPS" })}
+					onConfirm={(choices) => send({ event: "CONFIRM_MUSCLE_GROUPS", choices })}
 				/>
 			)}
 		</div>

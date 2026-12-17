@@ -60,12 +60,16 @@ export default function WorkoutForm({ mode }: WorkoutFormProps): ReactElement {
 		handleAddExercise,
 	} = useWorkoutExercises({ control: methods.control });
 
-	const { nameDialogOpen, isSignedIn, isAuthPending, muscleGroupPrompt, isSubmitting, send } =
-		useWorkoutSubmit({
-			startedAtMs,
-			mode,
-			methods,
-		});
+	const {
+		state: submitState,
+		isSignedIn,
+		isAuthPending,
+		send,
+	} = useWorkoutSubmit({
+		startedAtMs,
+		mode,
+		methods,
+	});
 
 	const { exerciseListRef, registerExerciseRef, scrollToExercise, scrollToExerciseOnMount } =
 		useExerciseNavigation({ exerciseSelectionStore });
@@ -122,8 +126,8 @@ export default function WorkoutForm({ mode }: WorkoutFormProps): ReactElement {
 					initialDurationSeconds={initialDurationSeconds}
 					startedAtMs={startedAtMs}
 					mode={mode.kind}
-					isSubmitting={isSubmitting}
-					isFinishDisabled={isAuthPending || muscleGroupPrompt.state.kind !== "idle"}
+					isSubmitting={submitState.kind === "submitting"}
+					isFinishDisabled={isAuthPending || submitState.kind !== "idle"}
 				/>
 
 				<form
@@ -170,16 +174,17 @@ export default function WorkoutForm({ mode }: WorkoutFormProps): ReactElement {
 						}))
 					}
 				/>
-				{muscleGroupPrompt.state.kind !== "idle" && (
+				{(submitState.kind === "checkingMuscleGroups" ||
+					submitState.kind === "selectingMuscleGroups") && (
 					<ExerciseMuscleGroupsDialog
-						state={muscleGroupPrompt.state}
+						state={submitState}
 						confirmLabel="Continue"
-						onCancel={() => muscleGroupPrompt.send({ event: "CANCEL" })}
-						onConfirm={(choices) => muscleGroupPrompt.send({ event: "CONFIRM", choices })}
+						onCancel={() => send({ event: "CANCEL_MUSCLE_GROUPS" })}
+						onConfirm={(choices) => send({ event: "CONFIRM_MUSCLE_GROUPS", choices })}
 					/>
 				)}
 				<WorkoutNameDialog
-					open={nameDialogOpen}
+					open={submitState.kind === "naming"}
 					isSignedIn={isSignedIn}
 					onClose={() => send({ event: "CANCEL_NAMING" })}
 					onSave={methods.handleSubmit(
