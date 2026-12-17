@@ -39,13 +39,15 @@ export const useWorkoutSubmit = ({ startedAtMs, mode, methods }: UseWorkoutSubmi
 	const { data: session, isPending: isAuthPending } = authClient.useSession();
 	const isSignedIn = Boolean(session?.user);
 
+	async function handleSaveSuccess() {
+		router.refresh();
+		await invalidateWorkoutCache(queryClient);
+		router.push("/workouts");
+	}
+
 	const createWorkout = useMutation(
 		orpc.workouts.create.mutationOptions({
-			onSuccess: async () => {
-				router.refresh();
-				await invalidateWorkoutCache(queryClient);
-				router.push("/workouts");
-			},
+			onSuccess: handleSaveSuccess,
 		}),
 	);
 
@@ -53,11 +55,7 @@ export const useWorkoutSubmit = ({ startedAtMs, mode, methods }: UseWorkoutSubmi
 		orpc.workouts.update.mutationOptions({
 			onMutate: ({ workout, workoutId }) =>
 				applyWorkoutHistoryEdit({ queryClient, workoutId, workout }),
-			onSuccess: () => {
-				router.refresh();
-
-				return invalidateWorkoutCache(queryClient);
-			},
+			onSuccess: handleSaveSuccess,
 			onError: (error, _input, rollback) => {
 				rollback?.();
 
@@ -119,8 +117,6 @@ export const useWorkoutSubmit = ({ startedAtMs, mode, methods }: UseWorkoutSubmi
 		});
 
 		showWorkoutSaveToast(trackedRequest);
-
-		if (mode.kind === "edit") router.push("/workouts");
 	}
 
 	function finishWorkout(workout: Workout) {
