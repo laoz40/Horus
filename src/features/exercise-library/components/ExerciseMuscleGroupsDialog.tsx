@@ -13,12 +13,12 @@ import {
 import MuscleGroupMultiSelect from "@/features/exercise-library/components/MuscleGroupMultiSelect";
 import type {
 	ExerciseMuscleGroupChoices,
-	ExerciseMuscleGroupPromptState,
-} from "@/features/exercise-library/hooks/useExerciseMuscleGroupPrompt";
+	ExerciseMuscleGroupsDialogState,
+} from "@/features/exercise-library/lib/exerciseMuscleGroupPrompt";
 import { normalizeName } from "@/lib/normalizeName";
 
 interface ExerciseMuscleGroupsDialogProps {
-	state: Exclude<ExerciseMuscleGroupPromptState, { kind: "idle" }>;
+	state: ExerciseMuscleGroupsDialogState;
 	confirmLabel: string;
 	onCancel: () => void;
 	onConfirm: (choices: ExerciseMuscleGroupChoices) => void;
@@ -32,7 +32,7 @@ export function ExerciseMuscleGroupsDialog({
 }: ExerciseMuscleGroupsDialogProps) {
 	const [groupsByName, setGroupsByName] = useState<ExerciseMuscleGroupChoices>(() => new Map());
 
-	const isChecking = state.kind === "checking-exercises";
+	const isChecking = state.kind === "checkingMuscleGroups";
 
 	return (
 		<Dialog
