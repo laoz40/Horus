@@ -5,16 +5,24 @@ import { isDefinedError, type InferClientErrorUnion } from "@orpc/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createStore, useStore } from "zustand";
-import { createCheckNewExercisesMutationOptions } from "@/features/exercise-library/lib/exerciseMuscleGroupPrompt";
 import {
+	getUnclassifiedExerciseNames,
+	type ExerciseMuscleGroupChoices,
+} from "@/features/exercise-library/lib/exerciseMuscleGroupPrompt";
+import {
+	applyMuscleGroupChoices,
 	createInitialPresetFormState,
-	transitionPresetForm,
-	type PresetFormEffect,
+	isPresetSubmissionEvent,
+	transitionPresetEdit,
 	type PresetFormEvent,
 	type PresetFormMode,
 	type PresetFormState,
+	type PresetSubmissionEvent,
 } from "@/features/presets/lib/presetFormState";
-import type { CreatePresetInput } from "@/features/presets/lib/validatePreset";
+import {
+	CreatePresetInputSchema,
+	type CreatePresetInput,
+} from "@/features/presets/lib/validatePreset";
 import { orpc } from "@/lib/orpc/client";
 import { invalidatePresetCache } from "@/lib/orpc/mutationCache";
 import { showErrorToast, showPresetSaveToast } from "@/lib/toastMessages";
@@ -26,6 +34,14 @@ type PresetSaveError =
 interface PresetFormStore {
 	state: PresetFormState;
 	send: (event: PresetFormEvent) => void;
+}
+
+function failMuscleGroupCheck(state: PresetFormState): PresetFormState | null {
+	if (state.submission.kind !== "checkingMuscleGroups") return null;
+
+	showErrorToast("Could not check your exercises. Try again.");
+
+	return { ...state, submission: { kind: "editing" } };
 }
 
 export function usePresetForm(mode: PresetFormMode) {
@@ -67,7 +83,10 @@ export function usePresetForm(mode: PresetFormMode) {
 	}
 
 	const checkExercises = useMutation(
-		createCheckNewExercisesMutationOptions((event) => store.getState().send(event)),
+		orpc.exercises.findNewExerciseNames.mutationOptions({
+			onSuccess: (names) => store.getState().send({ event: "MUSCLE_GROUPS_CHECKED", names }),
+			onError: () => store.getState().send({ event: "MUSCLE_GROUP_CHECK_FAILED" }),
+		}),
 	);
 
 	const createPresetMutation = useMutation(
@@ -96,22 +115,106 @@ export function usePresetForm(mode: PresetFormMode) {
 		showPresetSaveToast(request);
 	}
 
-	function runEffect(effect: PresetFormEffect) {
-		switch (effect.kind) {
-			case "checkMuscleGroups":
-				checkExercises.mutate(effect.names);
+	function submitWithChoices(
+		state: PresetFormState,
+		draft: CreatePresetInput,
+		choices: ExerciseMuscleGroupChoices,
+	): PresetFormState {
+		const preset = { ...draft, exercises: applyMuscleGroupChoices(draft.exercises, choices) };
 
-				return;
-			case "savePreset":
-				savePreset(effect.preset);
+		savePreset(preset);
 
-				return;
-			case "showError":
-				showErrorToast(effect.message);
+		return {
+			...state,
+			exercises: applyMuscleGroupChoices(state.exercises, choices),
+			activePickerCardId: null,
+			submission: { kind: "submitting" },
+		};
+	}
 
-				return;
+	function submitPreset(state: PresetFormState): PresetFormState | null {
+		if (state.submission.kind !== "editing") return null;
+
+		const parsed = CreatePresetInputSchema.safeParse({
+			name: state.name,
+			icon: state.icon,
+			exercises: state.exercises.map(({ name, muscleGroups, setCount }) => ({
+				name,
+				muscleGroups,
+				setCount,
+			})),
+		});
+
+		if (!parsed.success) {
+			const [firstIssue] = parsed.error.issues;
+
+			showErrorToast(firstIssue?.message ?? "Invalid preset data.");
+
+			return null;
+		}
+
+		const names = getUnclassifiedExerciseNames(parsed.data.exercises);
+
+		if (names.length === 0) return submitWithChoices(state, parsed.data, new Map());
+
+		checkExercises.mutate({ names });
+
+		return {
+			...state,
+			activePickerCardId: null,
+			submission: { kind: "checkingMuscleGroups", draft: parsed.data },
+		};
+	}
+
+	function handleMuscleGroupsChecked(
+		state: PresetFormState,
+		names: string[],
+	): PresetFormState | null {
+		if (state.submission.kind !== "checkingMuscleGroups") return null;
+
+		if (names.length > 0) {
+			return {
+				...state,
+				submission: {
+					kind: "selectingMuscleGroups",
+					names,
+					draft: state.submission.draft,
+				},
+			};
+		}
+
+		return submitWithChoices(state, state.submission.draft, new Map());
+	}
+
+	function handleSubmissionEvent(
+		state: PresetFormState,
+		event: PresetSubmissionEvent,
+	): PresetFormState | null {
+		switch (event.event) {
+			case "SUBMIT":
+				return submitPreset(state);
+			case "MUSCLE_GROUPS_CHECKED":
+				return handleMuscleGroupsChecked(state, event.names);
+			case "MUSCLE_GROUP_CHECK_FAILED":
+				return failMuscleGroupCheck(state);
+			case "CONFIRM_MUSCLE_GROUPS":
+				if (state.submission.kind !== "selectingMuscleGroups") return null;
+
+				return submitWithChoices(state, state.submission.draft, event.choices);
+			case "CANCEL_MUSCLE_GROUPS":
+				if (state.submission.kind !== "selectingMuscleGroups") return null;
+
+				return { ...state, submission: { kind: "editing" } };
+			case "SAVE_SUCCEEDED":
+				if (state.submission.kind !== "submitting") return null;
+
+				return { ...state, submission: { kind: "submitted" } };
+			case "SAVE_FAILED":
+				if (state.submission.kind !== "submitting") return null;
+
+				return { ...state, submission: { kind: "editing" } };
 			default: {
-				const exhaustive: never = effect;
+				const exhaustive: never = event;
 
 				return exhaustive;
 			}
@@ -122,23 +225,25 @@ export function usePresetForm(mode: PresetFormMode) {
 		createStore<PresetFormStore>()((set, get) => ({
 			state: createInitialPresetFormState(mode),
 			send(event) {
-				const transition = transitionPresetForm(get().state, event);
+				const { state } = get();
+				let next: PresetFormState | null = null;
 
-				if (!transition) return;
+				if (isPresetSubmissionEvent(event)) {
+					next = handleSubmissionEvent(state, event);
+				} else if (state.submission.kind === "editing") {
+					next = transitionPresetEdit(state, event);
+				}
 
-				set({ state: transition.state });
-
-				if (transition.effect) runEffect(transition.effect);
+				if (next) set({ state: next });
 			},
 		})),
 	);
 
 	const state = useStore(store, (current) => current.state);
-	const isBusy = state.submission.kind !== "editing";
 
 	return {
 		state,
-		isBusy,
+		isBusy: state.submission.kind !== "editing",
 		send: store.getState().send,
 	};
 }

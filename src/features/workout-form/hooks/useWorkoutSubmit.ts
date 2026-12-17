@@ -5,13 +5,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createStore, useStore } from "zustand";
 import {
-	createCheckNewExercisesMutationOptions,
 	getUnclassifiedExerciseNames,
 	type ExerciseMuscleGroupChoices,
-	type MuscleGroupCheckEvent,
 } from "@/features/exercise-library/lib/exerciseMuscleGroupPrompt";
 import type { WorkoutFormMode } from "@/features/workout-form/components/WorkoutForm";
-import type { Workout, WorkoutForSave } from "@/features/workout-form/lib/validateWorkout";
+import type { Workout } from "@/features/workout-form/lib/validateWorkout";
 import { parseWorkoutForSave } from "@/features/workout-form/lib/validateWorkout";
 import { applyWorkoutHistoryEdit } from "@/features/workout-history/lib/workoutHistoryQuery";
 import { authClient } from "@/lib/auth-client";
@@ -44,136 +42,55 @@ type WorkoutSubmissionState =
 	| { kind: "submitting" };
 
 type WorkoutSubmissionEvent =
-	| MuscleGroupCheckEvent
 	| { event: "FINISH"; workout: Workout }
+	| { event: "MUSCLE_GROUPS_CHECKED"; names: string[] }
+	| { event: "MUSCLE_GROUP_CHECK_FAILED" }
 	| { event: "CONFIRM_MUSCLE_GROUPS"; choices: ExerciseMuscleGroupChoices }
 	| { event: "CANCEL_MUSCLE_GROUPS" }
 	| { event: "CANCEL_NAMING" }
 	| { event: "SAVE"; workout: Workout }
 	| { event: "SAVE_FAILED" };
 
-type WorkoutSubmitEffect =
-	| { kind: "checkMuscleGroups"; names: string[] }
-	| { kind: "applyMuscleGroups"; choices: ExerciseMuscleGroupChoices }
-	| { kind: "saveWorkout"; workout: WorkoutForSave }
-	| { kind: "showError"; message: string };
-
-interface WorkoutSubmissionTransition {
-	state: WorkoutSubmissionState;
-	effect?: WorkoutSubmitEffect;
-}
-
 interface WorkoutSubmissionStore {
 	state: WorkoutSubmissionState;
 	send: (event: WorkoutSubmissionEvent, auth: WorkoutSubmitAuth) => void;
 }
 
-function transitionFinish(
-	state: WorkoutSubmissionState,
-	workout: Workout,
-	auth: WorkoutSubmitAuth,
-): WorkoutSubmissionTransition | null {
-	if (state.kind !== "idle" || auth.isAuthPending) return null;
-
-	if (!auth.isSignedIn) return { state: { kind: "naming" } };
-
-	const names = getUnclassifiedExerciseNames(
-		workout.exercises.map(({ global, exerciseId }) => ({ ...global, exerciseId })),
-	);
-
-	if (names.length === 0) return { state: { kind: "naming" } };
-
-	return {
-		state: { kind: "checkingMuscleGroups" },
-		effect: { kind: "checkMuscleGroups", names },
-	};
-}
-
-function transitionMuscleGroupsChecked(
-	state: WorkoutSubmissionState,
-	names: string[],
-): WorkoutSubmissionTransition | null {
-	if (state.kind !== "checkingMuscleGroups") return null;
-
-	if (names.length > 0) return { state: { kind: "selectingMuscleGroups", names } };
-
-	return { state: { kind: "naming" } };
-}
-
-function transitionSave(
-	state: WorkoutSubmissionState,
-	workout: Workout,
-	auth: WorkoutSubmitAuth,
-	startedAtMs: number,
-): WorkoutSubmissionTransition | null {
-	if (state.kind !== "naming" || !auth.isSignedIn) return null;
-
-	const durationSeconds = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
-	const workoutResult = parseWorkoutForSave(workout, durationSeconds);
-
-	if (!workoutResult.success) {
-		const [firstIssue] = workoutResult.error.issues;
-
-		return {
-			state: { kind: "idle" },
-			effect: { kind: "showError", message: firstIssue?.message ?? "Invalid workout data." },
-		};
-	}
-
-	return {
-		state: { kind: "submitting" },
-		effect: { kind: "saveWorkout", workout: workoutResult.data },
-	};
-}
-
-function transitionToIdle(
+function returnToIdle(
 	state: WorkoutSubmissionState,
 	expectedKind: "selectingMuscleGroups" | "naming" | "submitting",
-): WorkoutSubmissionTransition | null {
+): WorkoutSubmissionState | null {
 	if (state.kind !== expectedKind) return null;
 
-	return { state: { kind: "idle" } };
+	return { kind: "idle" };
 }
 
-function transitionWorkoutSubmission(
+function handleMuscleGroupsChecked(
 	state: WorkoutSubmissionState,
-	event: WorkoutSubmissionEvent,
-	auth: WorkoutSubmitAuth,
-	startedAtMs: number,
-): WorkoutSubmissionTransition | null {
-	switch (event.event) {
-		case "FINISH":
-			return transitionFinish(state, event.workout, auth);
-		case "MUSCLE_GROUPS_CHECKED":
-			return transitionMuscleGroupsChecked(state, event.names);
-		case "MUSCLE_GROUP_CHECK_FAILED":
-			if (state.kind !== "checkingMuscleGroups") return null;
+	names: string[],
+): WorkoutSubmissionState | null {
+	if (state.kind !== "checkingMuscleGroups") return null;
 
-			return {
-				state: { kind: "idle" },
-				effect: { kind: "showError", message: "Could not check your exercises. Try again." },
-			};
-		case "CONFIRM_MUSCLE_GROUPS":
-			if (state.kind !== "selectingMuscleGroups") return null;
+	if (names.length > 0) return { kind: "selectingMuscleGroups", names };
 
-			return {
-				state: { kind: "naming" },
-				effect: { kind: "applyMuscleGroups", choices: event.choices },
-			};
-		case "CANCEL_MUSCLE_GROUPS":
-			return transitionToIdle(state, "selectingMuscleGroups");
-		case "CANCEL_NAMING":
-			return transitionToIdle(state, "naming");
-		case "SAVE":
-			return transitionSave(state, event.workout, auth, startedAtMs);
-		case "SAVE_FAILED":
-			return transitionToIdle(state, "submitting");
-		default: {
-			const exhaustive: never = event;
+	return { kind: "naming" };
+}
 
-			return exhaustive;
-		}
-	}
+function confirmMuscleGroups(
+	state: WorkoutSubmissionState,
+	choices: ExerciseMuscleGroupChoices,
+	methods: WorkoutFormMethods,
+): WorkoutSubmissionState | null {
+	if (state.kind !== "selectingMuscleGroups") return null;
+
+	methods.getValues("exercises").forEach(({ global }, index) => {
+		const muscleGroups = choices.get(normalizeName(global.name));
+
+		if (muscleGroups?.length)
+			methods.setValue(`exercises.${index}.global.muscleGroups`, muscleGroups);
+	});
+
+	return { kind: "naming" };
 }
 
 export const useWorkoutSubmit = ({ startedAtMs, mode, methods }: UseWorkoutSubmitProps) => {
@@ -188,7 +105,12 @@ export const useWorkoutSubmit = ({ startedAtMs, mode, methods }: UseWorkoutSubmi
 		router.push("/workouts");
 	}
 
-	const checkExercises = useMutation(createCheckNewExercisesMutationOptions(send));
+	const checkExercises = useMutation(
+		orpc.exercises.findNewExerciseNames.mutationOptions({
+			onSuccess: (names) => send({ event: "MUSCLE_GROUPS_CHECKED", names }),
+			onError: () => send({ event: "MUSCLE_GROUP_CHECK_FAILED" }),
+		}),
+	);
 
 	const createWorkout = useMutation(
 		orpc.workouts.create.mutationOptions({
@@ -234,44 +156,88 @@ export const useWorkoutSubmit = ({ startedAtMs, mode, methods }: UseWorkoutSubmi
 		}),
 	);
 
-	function runEffect(effect: WorkoutSubmitEffect) {
-		switch (effect.kind) {
-			case "checkMuscleGroups":
-				checkExercises.mutate(effect.names);
+	function finishWorkout(
+		state: WorkoutSubmissionState,
+		workout: Workout,
+		auth: WorkoutSubmitAuth,
+	): WorkoutSubmissionState | null {
+		if (state.kind !== "idle" || auth.isAuthPending) return null;
 
-				return;
-			case "applyMuscleGroups":
-				methods.getValues("exercises").forEach(({ global }, index) => {
-					const muscleGroups = effect.choices.get(normalizeName(global.name));
+		if (!auth.isSignedIn) return { kind: "naming" };
 
-					if (muscleGroups?.length)
-						methods.setValue(`exercises.${index}.global.muscleGroups`, muscleGroups);
-				});
+		const names = getUnclassifiedExerciseNames(
+			workout.exercises.map(({ global, exerciseId }) => ({ ...global, exerciseId })),
+		);
 
-				return;
-			case "saveWorkout": {
-				let saveRequest: Promise<{ workout: { name: string } }>;
+		if (names.length === 0) return { kind: "naming" };
 
-				if (mode.kind === "create") {
-					saveRequest = createWorkout.mutateAsync({ workout: effect.workout });
-				} else {
-					saveRequest = updateWorkout.mutateAsync({
-						workoutId: mode.workoutId,
-						workout: effect.workout,
-					});
-				}
+		checkExercises.mutate({ names });
 
-				showWorkoutSaveToast(saveRequest);
+		return { kind: "checkingMuscleGroups" };
+	}
 
-				return;
-			}
+	function saveWorkout(
+		state: WorkoutSubmissionState,
+		workout: Workout,
+		auth: WorkoutSubmitAuth,
+	): WorkoutSubmissionState | null {
+		if (state.kind !== "naming" || !auth.isSignedIn) return null;
 
-			case "showError":
-				showErrorToast(effect.message);
+		const durationSeconds = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
+		const workoutResult = parseWorkoutForSave(workout, durationSeconds);
 
-				return;
+		if (!workoutResult.success) {
+			const [firstIssue] = workoutResult.error.issues;
+
+			showErrorToast(firstIssue?.message ?? "Invalid workout data.");
+
+			return { kind: "idle" };
+		}
+
+		let saveRequest: Promise<{ workout: { name: string } }>;
+
+		if (mode.kind === "create") {
+			saveRequest = createWorkout.mutateAsync({ workout: workoutResult.data });
+		} else {
+			saveRequest = updateWorkout.mutateAsync({
+				workoutId: mode.workoutId,
+				workout: workoutResult.data,
+			});
+		}
+
+		showWorkoutSaveToast(saveRequest);
+
+		return { kind: "submitting" };
+	}
+
+	function handleEvent(
+		state: WorkoutSubmissionState,
+		event: WorkoutSubmissionEvent,
+		auth: WorkoutSubmitAuth,
+	): WorkoutSubmissionState | null {
+		switch (event.event) {
+			case "FINISH":
+				return finishWorkout(state, event.workout, auth);
+			case "MUSCLE_GROUPS_CHECKED":
+				return handleMuscleGroupsChecked(state, event.names);
+			case "MUSCLE_GROUP_CHECK_FAILED":
+				if (state.kind !== "checkingMuscleGroups") return null;
+
+				showErrorToast("Could not check your exercises. Try again.");
+
+				return { kind: "idle" };
+			case "CONFIRM_MUSCLE_GROUPS":
+				return confirmMuscleGroups(state, event.choices, methods);
+			case "CANCEL_MUSCLE_GROUPS":
+				return returnToIdle(state, "selectingMuscleGroups");
+			case "CANCEL_NAMING":
+				return returnToIdle(state, "naming");
+			case "SAVE":
+				return saveWorkout(state, event.workout, auth);
+			case "SAVE_FAILED":
+				return returnToIdle(state, "submitting");
 			default: {
-				const exhaustive: never = effect;
+				const exhaustive: never = event;
 
 				return exhaustive;
 			}
@@ -282,13 +248,9 @@ export const useWorkoutSubmit = ({ startedAtMs, mode, methods }: UseWorkoutSubmi
 		return createStore<WorkoutSubmissionStore>()((set, get) => ({
 			state: { kind: "idle" },
 			send(event, auth) {
-				const next = transitionWorkoutSubmission(get().state, event, auth, startedAtMs);
+				const next = handleEvent(get().state, event, auth);
 
-				if (!next) return;
-
-				set({ state: next.state });
-
-				if (next.effect) runEffect(next.effect);
+				if (next) set({ state: next });
 			},
 		}));
 	});

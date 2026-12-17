@@ -1,12 +1,7 @@
-import {
-	getUnclassifiedExerciseNames,
-	type ExerciseMuscleGroupChoices,
-	type MuscleGroupCheckEvent,
-} from "@/features/exercise-library/lib/exerciseMuscleGroupPrompt";
+import type { ExerciseMuscleGroupChoices } from "@/features/exercise-library/lib/exerciseMuscleGroupPrompt";
 import type { MuscleGroupCategory } from "@/features/exercise-library/lib/muscleGroupCategories";
 import type { PickedExercise } from "@/features/exercise-picker/components/MuscleGroupExerciseBrowser";
 import {
-	CreatePresetInputSchema,
 	DEFAULT_PRESET_SET_COUNT,
 	MAX_PRESET_SET_COUNT,
 	MIN_PRESET_SET_COUNT,
@@ -49,9 +44,10 @@ type PresetEditEvent =
 	| { event: "ADD_EXERCISE" }
 	| { event: "REMOVE_EXERCISE"; cardId: string };
 
-type PresetSubmissionEvent =
-	| MuscleGroupCheckEvent
+export type PresetSubmissionEvent =
 	| { event: "SUBMIT" }
+	| { event: "MUSCLE_GROUPS_CHECKED"; names: string[] }
+	| { event: "MUSCLE_GROUP_CHECK_FAILED" }
 	| { event: "CONFIRM_MUSCLE_GROUPS"; choices: ExerciseMuscleGroupChoices }
 	| { event: "CANCEL_MUSCLE_GROUPS" }
 	| { event: "SAVE_SUCCEEDED" }
@@ -59,14 +55,18 @@ type PresetSubmissionEvent =
 
 export type PresetFormEvent = PresetEditEvent | PresetSubmissionEvent;
 
-export type PresetFormEffect =
-	| { kind: "checkMuscleGroups"; names: string[] }
-	| { kind: "savePreset"; preset: CreatePresetInput }
-	| { kind: "showError"; message: string };
+const SUBMISSION_EVENTS = {
+	SUBMIT: true,
+	MUSCLE_GROUPS_CHECKED: true,
+	MUSCLE_GROUP_CHECK_FAILED: true,
+	CONFIRM_MUSCLE_GROUPS: true,
+	CANCEL_MUSCLE_GROUPS: true,
+	SAVE_SUCCEEDED: true,
+	SAVE_FAILED: true,
+} satisfies Record<PresetSubmissionEvent["event"], true>;
 
-interface PresetFormTransition {
-	state: PresetFormState;
-	effect?: PresetFormEffect;
+export function isPresetSubmissionEvent(event: PresetFormEvent): event is PresetSubmissionEvent {
+	return event.event in SUBMISSION_EVENTS;
 }
 
 function createPresetExerciseDraft(id: string): PresetExerciseDraft {
@@ -159,7 +159,7 @@ function applyRemovePresetExercise(state: PresetFormState, cardId: string): Pres
 	};
 }
 
-function applyMuscleGroupChoices<Exercise extends CreatePresetInput["exercises"][number]>(
+export function applyMuscleGroupChoices<Exercise extends CreatePresetInput["exercises"][number]>(
 	exercises: Exercise[],
 	choices: ExerciseMuscleGroupChoices,
 ): Exercise[] {
@@ -174,93 +174,10 @@ function applyMuscleGroupChoices<Exercise extends CreatePresetInput["exercises"]
 	});
 }
 
-function transitionToSave(
+export function transitionPresetEdit(
 	state: PresetFormState,
-	draft: CreatePresetInput,
-	choices: ExerciseMuscleGroupChoices,
-): PresetFormTransition {
-	const preset = { ...draft, exercises: applyMuscleGroupChoices(draft.exercises, choices) };
-
-	return {
-		state: {
-			...state,
-			exercises: applyMuscleGroupChoices(state.exercises, choices),
-			activePickerCardId: null,
-			submission: { kind: "submitting" },
-		},
-		effect: { kind: "savePreset", preset },
-	};
-}
-
-function transitionPresetSubmit(state: PresetFormState): PresetFormTransition | null {
-	if (state.submission.kind !== "editing") return null;
-
-	const parsed = CreatePresetInputSchema.safeParse({
-		name: state.name,
-		icon: state.icon,
-		exercises: state.exercises.map(({ name, muscleGroups, setCount }) => ({
-			name,
-			muscleGroups,
-			setCount,
-		})),
-	});
-
-	if (!parsed.success) {
-		const [firstIssue] = parsed.error.issues;
-
-		return {
-			state,
-			effect: { kind: "showError", message: firstIssue?.message ?? "Invalid preset data." },
-		};
-	}
-
-	const names = getUnclassifiedExerciseNames(parsed.data.exercises);
-
-	if (names.length === 0) return transitionToSave(state, parsed.data, new Map());
-
-	return {
-		state: {
-			...state,
-			activePickerCardId: null,
-			submission: { kind: "checkingMuscleGroups", draft: parsed.data },
-		},
-		effect: { kind: "checkMuscleGroups", names },
-	};
-}
-
-function transitionPresetMuscleGroupsChecked(
-	state: PresetFormState,
-	names: string[],
-): PresetFormTransition | null {
-	if (state.submission.kind !== "checkingMuscleGroups") return null;
-
-	if (names.length > 0) {
-		return {
-			state: {
-				...state,
-				submission: {
-					kind: "selectingMuscleGroups",
-					names,
-					draft: state.submission.draft,
-				},
-			},
-		};
-	}
-
-	return transitionToSave(state, state.submission.draft, new Map());
-}
-
-function transitionPresetSubmissionKind(
-	state: PresetFormState,
-	expectedKind: "selectingMuscleGroups" | "submitting",
-	nextSubmission: { kind: "editing" } | { kind: "submitted" },
-): PresetFormTransition | null {
-	if (state.submission.kind !== expectedKind) return null;
-
-	return { state: { ...state, submission: nextSubmission } };
-}
-
-function transitionPresetEdit(state: PresetFormState, event: PresetEditEvent): PresetFormState {
+	event: PresetEditEvent,
+): PresetFormState {
 	switch (event.event) {
 		case "SET_NAME":
 			return { ...state, name: event.name };
@@ -287,63 +204,4 @@ function transitionPresetEdit(state: PresetFormState, event: PresetEditEvent): P
 			return exhaustive;
 		}
 	}
-}
-
-function transitionPresetSubmission(
-	state: PresetFormState,
-	event: PresetSubmissionEvent,
-): PresetFormTransition | null {
-	switch (event.event) {
-		case "SUBMIT":
-			return transitionPresetSubmit(state);
-		case "MUSCLE_GROUPS_CHECKED":
-			return transitionPresetMuscleGroupsChecked(state, event.names);
-		case "MUSCLE_GROUP_CHECK_FAILED":
-			if (state.submission.kind !== "checkingMuscleGroups") return null;
-
-			return {
-				state: { ...state, submission: { kind: "editing" } },
-				effect: { kind: "showError", message: "Could not check your exercises. Try again." },
-			};
-		case "CONFIRM_MUSCLE_GROUPS":
-			if (state.submission.kind !== "selectingMuscleGroups") return null;
-
-			return transitionToSave(state, state.submission.draft, event.choices);
-		case "CANCEL_MUSCLE_GROUPS":
-			return transitionPresetSubmissionKind(state, "selectingMuscleGroups", { kind: "editing" });
-		case "SAVE_SUCCEEDED":
-			return transitionPresetSubmissionKind(state, "submitting", { kind: "submitted" });
-		case "SAVE_FAILED":
-			return transitionPresetSubmissionKind(state, "submitting", { kind: "editing" });
-		default: {
-			const exhaustive: never = event;
-
-			return exhaustive;
-		}
-	}
-}
-
-const SUBMISSION_EVENT_MAP = {
-	SUBMIT: true,
-	MUSCLE_GROUPS_CHECKED: true,
-	MUSCLE_GROUP_CHECK_FAILED: true,
-	CONFIRM_MUSCLE_GROUPS: true,
-	CANCEL_MUSCLE_GROUPS: true,
-	SAVE_SUCCEEDED: true,
-	SAVE_FAILED: true,
-} satisfies Record<PresetSubmissionEvent["event"], true>;
-
-function isPresetSubmissionEvent(event: PresetFormEvent): event is PresetSubmissionEvent {
-	return event.event in SUBMISSION_EVENT_MAP;
-}
-
-export function transitionPresetForm(
-	state: PresetFormState,
-	event: PresetFormEvent,
-): PresetFormTransition | null {
-	if (isPresetSubmissionEvent(event)) return transitionPresetSubmission(state, event);
-
-	if (state.submission.kind !== "editing") return null;
-
-	return { state: transitionPresetEdit(state, event) };
 }
