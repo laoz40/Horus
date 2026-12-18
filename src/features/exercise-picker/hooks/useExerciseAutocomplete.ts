@@ -1,7 +1,6 @@
 "use client";
 
-import { Effect } from "effect";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { PickedExercise } from "@/features/exercise-picker/components/MuscleGroupExerciseBrowser";
 import { useExerciseSuggestions } from "@/features/exercise-picker/hooks/useExerciseSuggestions";
 
@@ -19,8 +18,6 @@ export function useExerciseAutocomplete(
 	onSelect: (exercise: PickedExercise) => void,
 ) {
 	const [state, setState] = useState<PickerState>({ kind: "closed" });
-	// Prevent overlapping requests before Query's fetching status reaches the next render.
-	const isOnlineRequestPendingRef = useRef(false);
 
 	const showSuggestions = state.kind === "open" && query.trim().length > 0;
 
@@ -55,19 +52,9 @@ export function useExerciseAutocomplete(
 
 				return;
 			case "request-online":
-				if (!canRequestOnline || isOnlineRequestPendingRef.current) return;
+				if (canRequestOnline) return fetchMoreSuggestions();
 
-				isOnlineRequestPendingRef.current = true;
-
-				return Effect.runPromise(
-					Effect.promise(fetchMoreSuggestions).pipe(
-						Effect.ensuring(
-							Effect.sync(() => {
-								isOnlineRequestPendingRef.current = false;
-							}),
-						),
-					),
-				);
+				return;
 			default: {
 				const exhaustive: never = event;
 

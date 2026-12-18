@@ -26,6 +26,14 @@
 - Gap: Existing create-workout coverage starts and stops a timer but does not advance through reminder deadlines or discard a running timer.
 - Level: E2E through set completion and navigation, using the browser clock to advance time and asserting drawer state and displayed elapsed time.
 
+### Repeat online searches retain earlier suggestions
+
+- Behavior: Returning to a trimmed term shows its earlier suggestions once each, including after overlapping, empty, failed or cancelled searches.
+- Regression: Refreshing replaces the previous results or mixes suggestions from different terms.
+- Risk: 3/10. Users may lose an exercise they found while comparing suggestions.
+- Gap: Existing workout journeys only select local exercises.
+- Level: E2E with controlled online responses and browser time advanced past freshness and inactive cache expiry.
+
 ### Online searches cancel when their picker stops observing
 
 - Behavior: Online search starts only on Search Online. Changing the query, closing the picker, or leaving the form cancels its in-flight request without an error toast or stale suggestions. Reopening permits another search.
