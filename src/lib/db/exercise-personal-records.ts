@@ -1,10 +1,101 @@
 import "server-only";
 
+import { Schema } from "effect";
 import type { SqlClient } from "effect/sql";
 
 interface ExercisePersonalRecordQuery {
 	readonly userId: string;
 	readonly normalizedExerciseName: string;
+}
+
+interface ExercisePrAggregateCutoff {
+	readonly createdAt: Date;
+	readonly workoutId: string;
+}
+
+type ExercisePrAggregateQuery =
+	| {
+			readonly userId: string;
+			readonly normalizedExerciseName: string;
+			readonly cutoff?: ExercisePrAggregateCutoff;
+	  }
+	| {
+			readonly userId: string;
+			readonly exerciseIds: readonly string[];
+			readonly cutoff?: ExercisePrAggregateCutoff;
+	  };
+
+export const exercisePrAggregateFields = {
+	hasHistory: Schema.Boolean,
+	highestWeight: Schema.Finite,
+	highestVolume: Schema.Finite,
+	highestBodyweightReps: Schema.Finite,
+};
+
+export function exercisePrAggregateQuery(
+	sql: SqlClient.SqlClient,
+	query: ExercisePrAggregateQuery,
+) {
+	const empty = sql``;
+
+	let selectExerciseId = empty;
+	let exerciseJoin = empty;
+	let exerciseFilter = empty;
+	let groupBy = empty;
+
+	if ("normalizedExerciseName" in query) {
+		exerciseJoin = sql`INNER JOIN exercises ON exercises.id = w_exercises.exercise_id`;
+		exerciseFilter = sql`
+			AND exercises.user_id = ${query.userId}
+			AND exercises.normalized_name = ${query.normalizedExerciseName}
+		`;
+	} else {
+		selectExerciseId = sql`w_exercises.exercise_id AS "exerciseId",`;
+		exerciseFilter = sql`AND w_exercises.exercise_id = ANY(${query.exerciseIds}::uuid[])`;
+		groupBy = sql`GROUP BY w_exercises.exercise_id`;
+	}
+
+	let cutoffFilter = empty;
+
+	if (query.cutoff) {
+		cutoffFilter = sql`
+			AND (
+				workouts.created_at < ${query.cutoff.createdAt}
+				OR (
+					workouts.created_at = ${query.cutoff.createdAt}
+					AND workouts.id < ${query.cutoff.workoutId}::uuid
+				)
+			)
+		`;
+	}
+
+	return sql`
+		SELECT
+			${selectExerciseId}
+			count(*) > 0 AS "hasHistory",
+			coalesce(
+				max(w_sets.weight) FILTER (WHERE w_sets.weight > 0),
+				0
+			)::double precision AS "highestWeight",
+			coalesce(
+				max(w_sets.weight * w_sets.reps) FILTER (WHERE w_sets.weight > 0),
+				0
+			)::double precision AS "highestVolume",
+			coalesce(
+				max(w_sets.reps) FILTER (WHERE w_sets.weight = 0),
+				0
+			)::double precision AS "highestBodyweightReps"
+		FROM workout_sets AS w_sets
+		INNER JOIN workout_exercises AS w_exercises
+			ON w_exercises.id = w_sets.workout_exercise_id
+		INNER JOIN workouts ON workouts.id = w_exercises.workout_id
+		${exerciseJoin}
+		WHERE workouts.user_id = ${query.userId}
+			AND w_sets.completed = true
+			${exerciseFilter}
+			${cutoffFilter}
+		${groupBy}
+	`;
 }
 
 export function exercisePersonalRecordCtes(

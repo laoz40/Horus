@@ -2,8 +2,13 @@ import "server-only";
 
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
-import { DatabaseError } from "@/lib/db/database";
-import { exercisePersonalRecordCtes } from "@/lib/db/exercise-personal-records";
+import { DatabaseError, withDatabaseError } from "@/lib/db/database";
+import {
+	exercisePersonalRecordCtes,
+	exercisePrAggregateFields,
+	exercisePrAggregateQuery,
+} from "@/lib/db/exercise-personal-records";
+import type { ExercisePrs } from "@/features/personal-records/server/pr-history.functions";
 
 const personalRecordsQuerySchema = Schema.Struct({
 	userId: Schema.String,
@@ -76,15 +81,7 @@ export class PersonalRecordsDb extends Context.Service<
 		readonly getExercisePr: (query: {
 			userId: string;
 			normalizedExerciseName: string;
-		}) => Effect.Effect<
-			Array<{
-				hasHistory: boolean;
-				highestWeight: number;
-				highestVolume: number;
-				highestBodyweightReps: number;
-			}>,
-			DatabaseError
-		>;
+		}) => Effect.Effect<ExercisePrs, DatabaseError>;
 		readonly getExercisePersonalRecords: (query: {
 			userId: string;
 			normalizedExerciseName: string;
@@ -99,37 +96,8 @@ export const personalRecordsDb = Layer.effect(
 
 		const getExercisePr = SqlSchema.findOne({
 			Request: personalRecordsQuerySchema,
-			Result: Schema.Struct({
-				has_history: Schema.NullOr(Schema.Boolean),
-				highest_weight: Schema.NullOr(Schema.Finite),
-				highest_volume: Schema.NullOr(Schema.Finite),
-				highest_bodyweight_reps: Schema.NullOr(Schema.Finite),
-			}),
-			execute: ({ userId, normalizedExerciseName }) => sql`
-				SELECT
-					count(*) > 0 AS has_history,
-					coalesce(
-						max(w_sets.weight) FILTER (WHERE w_sets.weight > 0),
-						0
-					)::double precision AS highest_weight,
-					coalesce(
-						max(w_sets.weight * w_sets.reps) FILTER (WHERE w_sets.weight > 0),
-						0
-					)::double precision AS highest_volume,
-					coalesce(
-						max(w_sets.reps) FILTER (WHERE w_sets.weight = 0),
-						0
-					)::double precision AS highest_bodyweight_reps
-				FROM workout_sets AS w_sets
-				INNER JOIN workout_exercises AS w_exercises
-					ON w_exercises.id = w_sets.workout_exercise_id
-				INNER JOIN workouts ON workouts.id = w_exercises.workout_id
-				INNER JOIN exercises ON exercises.id = w_exercises.exercise_id
-				WHERE workouts.user_id = ${userId}
-					AND exercises.user_id = ${userId}
-					AND exercises.normalized_name = ${normalizedExerciseName}
-					AND w_sets.completed = true
-			`,
+			Result: Schema.Struct(exercisePrAggregateFields),
+			execute: (query) => exercisePrAggregateQuery(sql, query),
 		});
 
 		const getExercisePersonalRecords = SqlSchema.findAll({
@@ -159,18 +127,7 @@ export const personalRecordsDb = Layer.effect(
 		});
 
 		return {
-			getExercisePr: (query) =>
-				getExercisePr(query).pipe(
-					Effect.map((row) => [
-						{
-							hasHistory: row.has_history ?? false,
-							highestWeight: row.highest_weight ?? 0,
-							highestVolume: row.highest_volume ?? 0,
-							highestBodyweightReps: row.highest_bodyweight_reps ?? 0,
-						},
-					]),
-					Effect.mapError((cause) => new DatabaseError({ cause })),
-				),
+			getExercisePr: (query) => withDatabaseError(getExercisePr(query)),
 			getExercisePersonalRecords: (query) =>
 				getExercisePersonalRecords(query).pipe(
 					Effect.map((rows) =>
