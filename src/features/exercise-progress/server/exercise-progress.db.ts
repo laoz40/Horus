@@ -4,6 +4,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { DatabaseError } from "@/lib/db/database";
 import { exercisePersonalRecordCtes } from "@/lib/db/exercise-personal-records";
+import type { SetPrFlags } from "@/features/personal-records/lib/setPr";
 
 const exerciseQuerySchema = Schema.Struct({
 	userId: Schema.String,
@@ -21,9 +22,8 @@ export interface RecentSetRow {
 	weight: number;
 	reps: number;
 	completedAtMs: number;
-	isWeightPr: boolean;
-	isVolumePr: boolean;
-	isBodyweightRepsPr: boolean;
+	/** Whether this set currently holds each all-time PR for the exercise. */
+	allTimePrs: SetPrFlags;
 }
 
 export interface WeeklyWeightProgressionRow {
@@ -86,9 +86,9 @@ export const progressDb = Layer.effect(
 				weight: Schema.Finite,
 				reps: Schema.Finite,
 				completed_at_ms: Schema.NullOr(Schema.Finite),
-				is_weight_pr: Schema.NullOr(Schema.Boolean),
-				is_volume_pr: Schema.NullOr(Schema.Boolean),
-				is_bodyweight_reps_pr: Schema.NullOr(Schema.Boolean),
+				is_all_time_weight_pr: Schema.NullOr(Schema.Boolean),
+				is_all_time_volume_pr: Schema.NullOr(Schema.Boolean),
+				is_all_time_bodyweight_reps_pr: Schema.NullOr(Schema.Boolean),
 			}),
 			execute: (query) => sql`
 				WITH ${exercisePersonalRecordCtes(sql, query)},
@@ -103,9 +103,9 @@ export const progressDb = Layer.effect(
 					recent_sets.set_weight::double precision AS weight,
 					recent_sets.set_reps::double precision AS reps,
 					recent_sets.completed_at_ms,
-					coalesce(recent_sets.set_id = weight_pr.set_id, false) AS is_weight_pr,
-					coalesce(recent_sets.set_id = volume_pr.set_id, false) AS is_volume_pr,
-					coalesce(recent_sets.set_id = bodyweight_reps_pr.set_id, false) AS is_bodyweight_reps_pr
+					coalesce(recent_sets.set_id = weight_pr.set_id, false) AS is_all_time_weight_pr,
+					coalesce(recent_sets.set_id = volume_pr.set_id, false) AS is_all_time_volume_pr,
+					coalesce(recent_sets.set_id = bodyweight_reps_pr.set_id, false) AS is_all_time_bodyweight_reps_pr
 				FROM recent_sets
 				LEFT JOIN weight_pr ON true
 				LEFT JOIN volume_pr ON true
@@ -133,9 +133,11 @@ export const progressDb = Layer.effect(
 							weight: row.weight,
 							reps: row.reps,
 							completedAtMs: row.completed_at_ms ?? 0,
-							isWeightPr: row.is_weight_pr ?? false,
-							isVolumePr: row.is_volume_pr ?? false,
-							isBodyweightRepsPr: row.is_bodyweight_reps_pr ?? false,
+							allTimePrs: {
+								weight: row.is_all_time_weight_pr ?? false,
+								volume: row.is_all_time_volume_pr ?? false,
+								bodyweightReps: row.is_all_time_bodyweight_reps_pr ?? false,
+							},
 						})),
 					),
 					Effect.mapError((cause) => new DatabaseError({ cause })),

@@ -3,6 +3,7 @@ import "server-only";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { MUSCLE_GROUP_CATEGORIES } from "@/features/exercise-library/lib/muscleGroupCategories";
+import type { SetPrFlags } from "@/features/personal-records/lib/setPr";
 import { DatabaseError } from "@/lib/db/database";
 
 const muscleGroupCategorySchema = Schema.Literals(MUSCLE_GROUP_CATEGORIES);
@@ -25,28 +26,29 @@ const exerciseRowSchema = Schema.Struct({
 	notes: Schema.String,
 });
 
-const workoutSetFields = {
+const setRowSchema = Schema.Struct({
 	id: Schema.String,
+	workoutExerciseId: Schema.String,
 	weight: Schema.Finite,
 	reps: Schema.Finite,
 	completed: Schema.Boolean,
 	isWeightPr: Schema.Boolean,
 	isVolumePr: Schema.Boolean,
 	isBodyweightRepsPr: Schema.Boolean,
-};
-
-const workoutSetSchema = Schema.Struct(workoutSetFields);
-
-const setRowSchema = Schema.Struct({
-	...workoutSetFields,
-	workoutExerciseId: Schema.String,
 });
 
 type WorkoutRow = typeof workoutRowSchema.Type;
 
 type ExerciseRow = typeof exerciseRowSchema.Type;
 
-type WorkoutSet = typeof workoutSetSchema.Type;
+interface WorkoutSet {
+	id: string;
+	weight: number;
+	reps: number;
+	completed: boolean;
+	/** Whether this set was a PR when it was logged. */
+	historicalPrs: SetPrFlags;
+}
 
 interface WorkoutExerciseForEdit extends ExerciseRow {
 	sets: WorkoutSet[];
@@ -132,9 +134,11 @@ export const workoutViewDb = Layer.effect(
 									weight: set.weight,
 									reps: set.reps,
 									completed: set.completed,
-									isWeightPr: set.isWeightPr,
-									isVolumePr: set.isVolumePr,
-									isBodyweightRepsPr: set.isBodyweightRepsPr,
+									historicalPrs: {
+										weight: set.isWeightPr,
+										volume: set.isVolumePr,
+										bodyweightReps: set.isBodyweightRepsPr,
+									},
 								})),
 						})),
 					};
