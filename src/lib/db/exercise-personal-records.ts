@@ -32,10 +32,7 @@ export const exercisePrSummaryFields = {
 	highestBodyweightReps: Schema.Finite,
 };
 
-export function exercisePrSummaryQuery(
-	sql: SqlClient.SqlClient,
-	query: ExercisePrSummaryQuery,
-) {
+export function exercisePrSummaryQuery(sql: SqlClient.SqlClient, query: ExercisePrSummaryQuery) {
 	const empty = sql``;
 
 	let selectExerciseId = empty;
