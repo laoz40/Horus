@@ -6,7 +6,7 @@ import type {
 	RecentSetRow,
 	WeeklyWeightProgressionRow,
 } from "@/features/exercise-progress/server/exercise-progress.db";
-import type { SetPrType } from "@/features/personal-records/lib/setPr";
+import { buildSetPrTypes } from "@/features/personal-records/lib/setPr";
 
 export function buildWeeklyWeightProgression(
 	rows: WeeklyWeightProgressionRow[],
@@ -16,13 +16,7 @@ export function buildWeeklyWeightProgression(
 
 export function buildRecentSets(rows: RecentSetRow[]) {
 	return rows.map((row) => {
-		const prTypes: SetPrType[] = [];
-
-		if (row.isWeightPr) prTypes.push("weight");
-
-		if (row.isVolumePr) prTypes.push("volume");
-
-		if (row.isBodyweightRepsPr) prTypes.push("bodyweightReps");
+		const prTypes = buildSetPrTypes(row.allTimePrs);
 
 		return {
 			id: row.id,

@@ -7,7 +7,6 @@ import {
 	buildExercisePersonalRecords,
 	checkCompletedSetPr,
 } from "@/features/personal-records/server/personal-records.functions";
-import { emptyExercisePrs } from "@/features/personal-records/server/pr-history.functions";
 
 export const getExercisePersonalRecords = (userId: string, exerciseName: string) =>
 	Effect.gen(function* () {
@@ -36,7 +35,7 @@ export const checkSetPr = ({ userId, exerciseName, sets, setIndex }: CheckSetPrI
 	Effect.gen(function* () {
 		const db = yield* PersonalRecordsDb;
 		const normalizedExerciseName = normalizeName(exerciseName);
-		const rows = yield* db.getExercisePr({ userId, normalizedExerciseName });
+		const exercisePr = yield* db.getExercisePr({ userId, normalizedExerciseName });
 
-		return checkCompletedSetPr(sets, setIndex, rows[0] ?? emptyExercisePrs());
+		return checkCompletedSetPr(sets, setIndex, exercisePr);
 	});

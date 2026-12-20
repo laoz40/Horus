@@ -34,7 +34,7 @@ export function buildWorkoutEditForm(workout: WorkoutForEdit) {
 				weight: set.weight,
 				reps: set.reps,
 				completed: set.completed,
-				prTypes: buildSetPrTypes(set),
+				prTypes: buildSetPrTypes(set.historicalPrs),
 			})),
 		})),
 	};

@@ -1,27 +1,29 @@
 export type SetPrType = "weight" | "volume" | "bodyweightReps";
 
+export interface SetPrStatus {
+	readonly weight: boolean;
+	readonly volume: boolean;
+	readonly bodyweightReps: boolean;
+}
+
 export const setPrLabels = {
 	weight: "Weight PR",
 	volume: "Volume PR",
 	bodyweightReps: "Bodyweight Reps PR",
 } satisfies Record<SetPrType, string>;
 
-export function buildSetPrTypes(set: {
-	isWeightPr: boolean;
-	isVolumePr: boolean;
-	isBodyweightRepsPr: boolean;
-}): SetPrType[] {
+export function buildSetPrTypes(status: SetPrStatus): SetPrType[] {
 	const prTypes: SetPrType[] = [];
 
-	if (set.isWeightPr) {
+	if (status.weight) {
 		prTypes.push("weight");
 	}
 
-	if (set.isVolumePr) {
+	if (status.volume) {
 		prTypes.push("volume");
 	}
 
-	if (set.isBodyweightRepsPr) {
+	if (status.bodyweightReps) {
 		prTypes.push("bodyweightReps");
 	}
 

@@ -3,6 +3,10 @@ import "server-only";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { DatabaseError, withDatabaseError } from "@/lib/db/database";
+import {
+	exercisePrSummaryFields,
+	exercisePrSummaryQuery,
+} from "@/lib/db/exercise-personal-records";
 import type {
 	ExercisePrRow,
 	PrHistoryCutoff,
@@ -30,20 +34,24 @@ const exerciseIdsQuerySchema = Schema.Struct({
 	exerciseIds: Schema.Array(Schema.String),
 });
 
+const cutoffSchema = Schema.Struct({
+	createdAt: Schema.Date,
+	workoutId: Schema.String,
+});
+
 const cutoffQuerySchema = Schema.Struct({
 	...exerciseIdsQuerySchema.fields,
-	cutoff: Schema.Struct({
-		createdAt: Schema.Date,
-		workoutId: Schema.String,
-	}),
+	cutoff: cutoffSchema,
+});
+
+const previousPrsQuerySchema = Schema.Struct({
+	...exerciseIdsQuerySchema.fields,
+	cutoff: Schema.optional(cutoffSchema),
 });
 
 const exercisePrRowSchema = Schema.Struct({
 	exerciseId: Schema.String,
-	hasHistory: Schema.Boolean,
-	highestWeight: Schema.Finite,
-	highestVolume: Schema.Finite,
-	highestBodyweightReps: Schema.Finite,
+	...exercisePrSummaryFields,
 });
 
 const affectedSetRowSchema = Schema.Struct({
@@ -90,68 +98,9 @@ export const prHistoryDb = Layer.effect(
 		const sql = yield* SqlClient.SqlClient;
 
 		const getPreviousPrs = SqlSchema.findAll({
-			Request: exerciseIdsQuerySchema,
+			Request: previousPrsQuerySchema,
 			Result: exercisePrRowSchema,
-			execute: (query) => sql`
-				SELECT
-					w_exercises.exercise_id AS "exerciseId",
-					count(*) FILTER (WHERE w_sets.completed) > 0 AS "hasHistory",
-					coalesce(
-						max(w_sets.weight) FILTER (WHERE w_sets.completed AND w_sets.weight > 0),
-						0
-					)::double precision AS "highestWeight",
-					coalesce(
-						max(w_sets.weight * w_sets.reps) FILTER (WHERE w_sets.completed AND w_sets.weight > 0),
-						0
-					)::double precision AS "highestVolume",
-					coalesce(
-						max(w_sets.reps) FILTER (WHERE w_sets.completed AND w_sets.weight = 0),
-						0
-					)::double precision AS "highestBodyweightReps"
-				FROM workout_sets AS w_sets
-				INNER JOIN workout_exercises AS w_exercises
-					ON w_exercises.id = w_sets.workout_exercise_id
-				INNER JOIN workouts ON workouts.id = w_exercises.workout_id
-				WHERE workouts.user_id = ${query.userId}
-					AND w_exercises.exercise_id = ANY(${query.exerciseIds}::uuid[])
-				GROUP BY w_exercises.exercise_id
-			`,
-		});
-
-		const getPreviousPrsBeforeCutoff = SqlSchema.findAll({
-			Request: cutoffQuerySchema,
-			Result: exercisePrRowSchema,
-			execute: (query) => sql`
-				SELECT
-					w_exercises.exercise_id AS "exerciseId",
-					count(*) FILTER (WHERE w_sets.completed) > 0 AS "hasHistory",
-					coalesce(
-						max(w_sets.weight) FILTER (WHERE w_sets.completed AND w_sets.weight > 0),
-						0
-					)::double precision AS "highestWeight",
-					coalesce(
-						max(w_sets.weight * w_sets.reps) FILTER (WHERE w_sets.completed AND w_sets.weight > 0),
-						0
-					)::double precision AS "highestVolume",
-					coalesce(
-						max(w_sets.reps) FILTER (WHERE w_sets.completed AND w_sets.weight = 0),
-						0
-					)::double precision AS "highestBodyweightReps"
-				FROM workout_sets AS w_sets
-				INNER JOIN workout_exercises AS w_exercises
-					ON w_exercises.id = w_sets.workout_exercise_id
-				INNER JOIN workouts ON workouts.id = w_exercises.workout_id
-				WHERE workouts.user_id = ${query.userId}
-					AND w_exercises.exercise_id = ANY(${query.exerciseIds}::uuid[])
-					AND (
-						workouts.created_at < ${query.cutoff.createdAt}
-						OR (
-							workouts.created_at = ${query.cutoff.createdAt}
-							AND workouts.id < ${query.cutoff.workoutId}::uuid
-						)
-					)
-				GROUP BY w_exercises.exercise_id
-			`,
+			execute: (query) => exercisePrSummaryQuery(sql, query),
 		});
 
 		const getAffectedSets = SqlSchema.findAll({
@@ -233,10 +182,6 @@ export const prHistoryDb = Layer.effect(
 			getPreviousPrs: (query) => {
 				if (query.exerciseIds.length === 0) {
 					return Effect.succeed([]);
-				}
-
-				if (query.cutoff) {
-					return withDatabaseError(getPreviousPrsBeforeCutoff({ ...query, cutoff: query.cutoff }));
 				}
 
 				return withDatabaseError(getPreviousPrs(query));

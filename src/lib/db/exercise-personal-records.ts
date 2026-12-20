@@ -1,5 +1,6 @@
 import "server-only";
 
+import { Schema } from "effect";
 import type { SqlClient } from "effect/sql";
 
 interface ExercisePersonalRecordQuery {
@@ -7,7 +8,99 @@ interface ExercisePersonalRecordQuery {
 	readonly normalizedExerciseName: string;
 }
 
-export function exercisePersonalRecordCtes(
+interface ExercisePrSummaryCutoff {
+	readonly createdAt: Date;
+	readonly workoutId: string;
+}
+
+type ExercisePrSummaryQuery =
+	| {
+			readonly userId: string;
+			readonly normalizedExerciseName: string;
+			readonly cutoff?: ExercisePrSummaryCutoff;
+	  }
+	| {
+			readonly userId: string;
+			readonly exerciseIds: readonly string[];
+			readonly cutoff?: ExercisePrSummaryCutoff;
+	  };
+
+export const exercisePrSummaryFields = {
+	hasHistory: Schema.Boolean,
+	highestWeight: Schema.Finite,
+	highestVolume: Schema.Finite,
+	highestBodyweightReps: Schema.Finite,
+};
+
+export function exercisePrSummaryQuery(sql: SqlClient.SqlClient, query: ExercisePrSummaryQuery) {
+	const empty = sql``;
+
+	// Build the query shape for either a single exercise name or a batch of exercise IDs.
+	let selectExerciseId = empty;
+	let exerciseJoin = empty;
+	let exerciseFilter = empty;
+	let groupBy = empty;
+
+	if ("normalizedExerciseName" in query) {
+		// Combine all matching exercises into one summary row.
+		exerciseJoin = sql`INNER JOIN exercises ON exercises.id = w_exercises.exercise_id`;
+		exerciseFilter = sql`
+			AND exercises.user_id = ${query.userId}
+			AND exercises.normalized_name = ${query.normalizedExerciseName}
+		`;
+	} else {
+		// Return one summary row per exercise ID.
+		selectExerciseId = sql`w_exercises.exercise_id AS "exerciseId",`;
+		exerciseFilter = sql`AND w_exercises.exercise_id = ANY(${query.exerciseIds}::uuid[])`;
+		groupBy = sql`GROUP BY w_exercises.exercise_id`;
+	}
+
+	// Optionally exclude the cutoff workout and anything after it (workout ID breaks ties).
+	let cutoffFilter = empty;
+
+	if (query.cutoff) {
+		cutoffFilter = sql`
+			AND (
+				workouts.created_at < ${query.cutoff.createdAt}
+				OR (
+					workouts.created_at = ${query.cutoff.createdAt}
+					AND workouts.id < ${query.cutoff.workoutId}::uuid
+				)
+			)
+		`;
+	}
+
+	// Compute PR highs across completed sets only.
+	return sql`
+		SELECT
+			${selectExerciseId}
+			count(*) > 0 AS "hasHistory",
+			coalesce(
+				max(w_sets.weight) FILTER (WHERE w_sets.weight > 0),
+				0
+			)::double precision AS "highestWeight",
+			coalesce(
+				max(w_sets.weight * w_sets.reps) FILTER (WHERE w_sets.weight > 0),
+				0
+			)::double precision AS "highestVolume",
+			coalesce(
+				max(w_sets.reps) FILTER (WHERE w_sets.weight = 0),
+				0
+			)::double precision AS "highestBodyweightReps"
+		FROM workout_sets AS w_sets
+		INNER JOIN workout_exercises AS w_exercises
+			ON w_exercises.id = w_sets.workout_exercise_id
+		INNER JOIN workouts ON workouts.id = w_exercises.workout_id
+		${exerciseJoin}
+		WHERE workouts.user_id = ${query.userId}
+			AND w_sets.completed = true
+			${exerciseFilter}
+			${cutoffFilter}
+		${groupBy}
+	`;
+}
+
+export function exercisePrLookup(
 	sql: SqlClient.SqlClient,
 	{ userId, normalizedExerciseName }: ExercisePersonalRecordQuery,
 ) {
