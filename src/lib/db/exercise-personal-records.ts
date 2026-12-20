@@ -8,33 +8,33 @@ interface ExercisePersonalRecordQuery {
 	readonly normalizedExerciseName: string;
 }
 
-interface ExercisePrAggregateCutoff {
+interface ExercisePrSummaryCutoff {
 	readonly createdAt: Date;
 	readonly workoutId: string;
 }
 
-type ExercisePrAggregateQuery =
+type ExercisePrSummaryQuery =
 	| {
 			readonly userId: string;
 			readonly normalizedExerciseName: string;
-			readonly cutoff?: ExercisePrAggregateCutoff;
+			readonly cutoff?: ExercisePrSummaryCutoff;
 	  }
 	| {
 			readonly userId: string;
 			readonly exerciseIds: readonly string[];
-			readonly cutoff?: ExercisePrAggregateCutoff;
+			readonly cutoff?: ExercisePrSummaryCutoff;
 	  };
 
-export const exercisePrAggregateFields = {
+export const exercisePrSummaryFields = {
 	hasHistory: Schema.Boolean,
 	highestWeight: Schema.Finite,
 	highestVolume: Schema.Finite,
 	highestBodyweightReps: Schema.Finite,
 };
 
-export function exercisePrAggregateQuery(
+export function exercisePrSummaryQuery(
 	sql: SqlClient.SqlClient,
-	query: ExercisePrAggregateQuery,
+	query: ExercisePrSummaryQuery,
 ) {
 	const empty = sql``;
 
@@ -98,7 +98,7 @@ export function exercisePrAggregateQuery(
 	`;
 }
 
-export function exercisePersonalRecordCtes(
+export function exercisePrLookup(
 	sql: SqlClient.SqlClient,
 	{ userId, normalizedExerciseName }: ExercisePersonalRecordQuery,
 ) {

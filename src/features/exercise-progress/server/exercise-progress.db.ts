@@ -3,8 +3,8 @@ import "server-only";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { DatabaseError } from "@/lib/db/database";
-import { exercisePersonalRecordCtes } from "@/lib/db/exercise-personal-records";
-import type { SetPrFlags } from "@/features/personal-records/lib/setPr";
+import { exercisePrLookup } from "@/lib/db/exercise-personal-records";
+import type { SetPrStatus } from "@/features/personal-records/lib/setPr";
 
 const exerciseQuerySchema = Schema.Struct({
 	userId: Schema.String,
@@ -23,7 +23,7 @@ export interface RecentSetRow {
 	reps: number;
 	completedAtMs: number;
 	/** Whether this set currently holds each all-time PR for the exercise. */
-	allTimePrs: SetPrFlags;
+	allTimePrs: SetPrStatus;
 }
 
 export interface WeeklyWeightProgressionRow {
@@ -91,7 +91,7 @@ export const progressDb = Layer.effect(
 				is_all_time_bodyweight_reps_pr: Schema.NullOr(Schema.Boolean),
 			}),
 			execute: (query) => sql`
-				WITH ${exercisePersonalRecordCtes(sql, query)},
+				WITH ${exercisePrLookup(sql, query)},
 				recent_sets AS (
 					SELECT *
 					FROM matching_completed_sets

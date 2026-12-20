@@ -3,7 +3,7 @@ import "server-only";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { MUSCLE_GROUP_CATEGORIES } from "@/features/exercise-library/lib/muscleGroupCategories";
-import type { SetPrFlags } from "@/features/personal-records/lib/setPr";
+import type { SetPrStatus } from "@/features/personal-records/lib/setPr";
 import { DatabaseError } from "@/lib/db/database";
 
 const muscleGroupCategorySchema = Schema.Literals(MUSCLE_GROUP_CATEGORIES);
@@ -47,7 +47,7 @@ interface WorkoutSet {
 	reps: number;
 	completed: boolean;
 	/** Whether this set was a PR when it was logged. */
-	historicalPrs: SetPrFlags;
+	historicalPrs: SetPrStatus;
 }
 
 interface WorkoutExerciseForEdit extends ExerciseRow {

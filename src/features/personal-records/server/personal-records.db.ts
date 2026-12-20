@@ -4,9 +4,9 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { DatabaseError, withDatabaseError } from "@/lib/db/database";
 import {
-	exercisePersonalRecordCtes,
-	exercisePrAggregateFields,
-	exercisePrAggregateQuery,
+	exercisePrLookup,
+	exercisePrSummaryFields,
+	exercisePrSummaryQuery,
 } from "@/lib/db/exercise-personal-records";
 import type { ExercisePrs } from "@/features/personal-records/server/pr-history.functions";
 
@@ -96,15 +96,15 @@ export const personalRecordsDb = Layer.effect(
 
 		const getExercisePr = SqlSchema.findOne({
 			Request: personalRecordsQuerySchema,
-			Result: Schema.Struct(exercisePrAggregateFields),
-			execute: (query) => exercisePrAggregateQuery(sql, query),
+			Result: Schema.Struct(exercisePrSummaryFields),
+			execute: (query) => exercisePrSummaryQuery(sql, query),
 		});
 
 		const getExercisePersonalRecords = SqlSchema.findAll({
 			Request: personalRecordsQuerySchema,
 			Result: personalRecordsRowSchema,
 			execute: (query) => sql`
-				WITH ${exercisePersonalRecordCtes(sql, query)}
+				WITH ${exercisePrLookup(sql, query)}
 				SELECT
 					(SELECT count(*) > 0 FROM matching_completed_sets) AS "hasHistory",
 					weight_pr.set_id AS "weightId",

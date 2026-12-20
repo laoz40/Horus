@@ -4,8 +4,8 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { DatabaseError, withDatabaseError } from "@/lib/db/database";
 import {
-	exercisePrAggregateFields,
-	exercisePrAggregateQuery,
+	exercisePrSummaryFields,
+	exercisePrSummaryQuery,
 } from "@/lib/db/exercise-personal-records";
 import type {
 	ExercisePrRow,
@@ -51,7 +51,7 @@ const previousPrsQuerySchema = Schema.Struct({
 
 const exercisePrRowSchema = Schema.Struct({
 	exerciseId: Schema.String,
-	...exercisePrAggregateFields,
+	...exercisePrSummaryFields,
 });
 
 const affectedSetRowSchema = Schema.Struct({
@@ -100,7 +100,7 @@ export const prHistoryDb = Layer.effect(
 		const getPreviousPrs = SqlSchema.findAll({
 			Request: previousPrsQuerySchema,
 			Result: exercisePrRowSchema,
-			execute: (query) => exercisePrAggregateQuery(sql, query),
+			execute: (query) => exercisePrSummaryQuery(sql, query),
 		});
 
 		const getAffectedSets = SqlSchema.findAll({
