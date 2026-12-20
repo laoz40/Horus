@@ -35,23 +35,27 @@ export const exercisePrSummaryFields = {
 export function exercisePrSummaryQuery(sql: SqlClient.SqlClient, query: ExercisePrSummaryQuery) {
 	const empty = sql``;
 
+	// Build the query shape for either a single exercise name or a batch of exercise IDs.
 	let selectExerciseId = empty;
 	let exerciseJoin = empty;
 	let exerciseFilter = empty;
 	let groupBy = empty;
 
 	if ("normalizedExerciseName" in query) {
+		// Combine all matching exercises into one summary row.
 		exerciseJoin = sql`INNER JOIN exercises ON exercises.id = w_exercises.exercise_id`;
 		exerciseFilter = sql`
 			AND exercises.user_id = ${query.userId}
 			AND exercises.normalized_name = ${query.normalizedExerciseName}
 		`;
 	} else {
+		// Return one summary row per exercise ID.
 		selectExerciseId = sql`w_exercises.exercise_id AS "exerciseId",`;
 		exerciseFilter = sql`AND w_exercises.exercise_id = ANY(${query.exerciseIds}::uuid[])`;
 		groupBy = sql`GROUP BY w_exercises.exercise_id`;
 	}
 
+	// Optionally exclude the cutoff workout and anything after it (workout ID breaks ties).
 	let cutoffFilter = empty;
 
 	if (query.cutoff) {
@@ -66,6 +70,7 @@ export function exercisePrSummaryQuery(sql: SqlClient.SqlClient, query: Exercise
 		`;
 	}
 
+	// Compute PR highs across completed sets only.
 	return sql`
 		SELECT
 			${selectExerciseId}
