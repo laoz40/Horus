@@ -37,7 +37,9 @@ Designed primarily for mobile touchscreen devices, usually used as an installed 
 - Use canonical domain terminology from [GLOSSARY.md](./GLOSSARY.md).
 - Ask user before making assumptions that change behavior, UX, architecture
 - never use ignore to bypass linter
-- Match verification to risk: skip checks for non-functional edits (comments, docs, wording); use relevant checks for small, low-risk code changes (lint, format, typecheck). Run `bun run verify` after substantive changes and before PRs containing functional changes.
+- Skip checks for edits limited to documentation, comments or wording.
+- During development, run `bun run verify:quick` after editing code, tests or configuration. When changing a user flow or fixing a bug, run the affected test directly while iterating.
+- Before opening or updating a PR that changes code, tests or configuration, run `bun run verify` once on the final changes (includes the full Playwright suite). Reuse a passing run if the final tree and environment are unchanged.
 
 ## Code Style Guidelines
 
