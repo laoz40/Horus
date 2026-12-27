@@ -8,6 +8,7 @@
 	"scripts": {
 		"dev": "next dev --hostname 127.0.0.1 --port 8000",
 		"db:migrate": "tsx tools/db/migrate.ts",
+		"db:setup-worktree": "tsx tools/db/setup-worktree.ts",
 		"build": "next build",
 		"start": "next start --hostname 127.0.0.1 --port 8000",
 		"test": "playwright test",
@@ -66,7 +67,6 @@
 	},
 	"devDependencies": {
 		"@effect/tsgo": "0.76.2",
-		"@neondatabase/serverless": "^1.2.2",
 		"@oxlint/plugins": "1.94.0",
 		"@playwright/test": "^1.66.0",
 		"@shadcn/lint": "^0.2.5",

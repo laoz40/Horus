@@ -17,6 +17,10 @@ const directUrl = new URL(
 
 directUrl.hostname = directUrl.hostname.replace("-pooler", "");
 
+// `effect_sql_migrations.migration_id` is PostgreSQL `integer` (INT4, max 2_147_483_647).
+// For new migrations, use a `YYYYMMDD` prefix (or `YYYYMMDDN` for multiple same-day
+// migrations, e.g. `202612271_add_foo`) so parallel branches don't collide on sequential
+// numbers without overflowing INT4 (avoid 10+ digit timestamps like YYYYMMDDHHmm).
 const migrate = Migrator.make({})({
 	loader: Migrator.fromRecord({
 		"001_initial": initial,

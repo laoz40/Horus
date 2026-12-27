@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { type NeonQueryFunction, neon } from "@neondatabase/serverless";
+import { Pool } from "pg";
 import { z } from "zod";
 
 // Dedicated E2E user: every row a test creates belongs to this account, and global
@@ -31,7 +31,7 @@ export function envVar(name: string): string {
 	return value;
 }
 
-let client: NeonQueryFunction<false, false> | undefined;
+let pool: Pool | undefined;
 
 const RETRY_DELAYS_MS = [500, 1000];
 
@@ -49,14 +49,28 @@ async function withRetry<TRow>(run: () => Promise<TRow[]>, attempt = 0): Promise
 // Row schema for write queries, which return no rows.
 const noRows = z.object({});
 
+function buildParameterizedQuery(strings: TemplateStringsArray): string {
+	let text = strings[0] ?? "";
+
+	for (let index = 1; index < strings.length; index += 1) {
+		text += `$${index}${strings[index] ?? ""}`;
+	}
+
+	return text;
+}
+
 // Tagged-template SQL runner: `sql(rowSchema)\`SELECT ...\`` parses every returned row
-// with the given schema (boundary validation). Built-in retries cover the neon HTTP
-// driver's intermittent connection drops while the dev server and tests share Neon.
+// with the given schema (boundary validation). Works with both local Postgres and Neon
+// (pg honors `sslmode=require` from DATABASE_URL). Built-in retries cover transient drops.
 export function sql<TRow>(rowSchema: z.ZodType<TRow>) {
 	return (strings: TemplateStringsArray, ...values: unknown[]): Promise<TRow[]> =>
 		withRetry(async () => {
-			const db = (client ??= neon(envVar("DATABASE_URL")));
-			const rows = await db(strings, ...values);
+			const db = (pool ??= new Pool({
+				connectionString: envVar("DATABASE_URL"),
+				allowExitOnIdle: true,
+			}));
+
+			const { rows } = await db.query(buildParameterizedQuery(strings), values);
 
 			return rows.map((row) => rowSchema.parse(row));
 		});
