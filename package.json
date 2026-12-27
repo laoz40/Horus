@@ -13,6 +13,7 @@
 		"test": "playwright test",
 		"test:production": "HORUS_TEST_SERVER=production playwright test",
 		"verify": "bun run lint:check && bun run format:check && bun run typecheck && bun run fallow:check && bun run test",
+		"verify:quick": "bun run lint:check && bun run format:check && bun run typecheck",
 		"postinstall": "test \"$PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD\" = 1 || playwright install chromium",
 		"format": "bun fmt",
 		"format:check": "bun fmt --check",
